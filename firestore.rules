@@ -1,0 +1,54 @@
+rules_version = '2';
+// CLINIC 360 — reglas de seguridad de Firestore
+// - Cada clínica es un espacio aislado: solo sus miembros leen y escriben sus datos.
+// - Se entra a una clínica creándola (dueño = Administrador) o con una invitación por correo.
+// - Recepción y Asistente no pueden leer expedientes, odontogramas ni planes de tratamiento.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function memberPath(cid) { return /databases/$(db)/documents/clinics/$(cid)/members/$(request.auth.uid); }
+    function isMember(cid) { return signedIn() && exists(memberPath(cid)); }
+    function myRole(cid) { return get(memberPath(cid)).data.role; }
+    function isAdmin(cid) { return isMember(cid) && myRole(cid) == 'Administrador'; }
+    function invitePath() { return /databases/$(db)/documents/invites/$(myEmail()); }
+    function clinicalCol(col) { return col in ['records', 'plans', 'odo', 'odoLog']; }
+    function restrictedRole(cid) { return myRole(cid) in ['Recepción', 'Asistente']; }
+
+    // Índice: a qué clínica pertenece cada usuario
+    match /userIndex/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Invitaciones por correo (id = correo en minúsculas)
+    match /invites/{email} {
+      allow read: if signedIn() && (myEmail() == email || isAdmin(resource.data.clinicId));
+      allow create, update: if signedIn() && isAdmin(request.resource.data.clinicId);
+      allow delete: if signedIn() && (myEmail() == email || isAdmin(resource.data.clinicId));
+    }
+
+    match /clinics/{cid} {
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow read: if isMember(cid) || (signedIn() && resource.data.owner == request.auth.uid);
+      allow update: if isAdmin(cid);
+
+      match /members/{uid} {
+        allow read: if isMember(cid);
+        allow create: if signedIn() && uid == request.auth.uid && (
+          (get(/databases/$(db)/documents/clinics/$(cid)).data.owner == request.auth.uid
+            && request.resource.data.role == 'Administrador')
+          || (exists(invitePath())
+            && get(invitePath()).data.clinicId == cid
+            && request.resource.data.role == get(invitePath()).data.role)
+        );
+        allow update, delete: if isAdmin(cid);
+      }
+
+      // Todas las demás colecciones de la clínica
+      match /{col}/{id} {
+        allow read, write: if col != 'members' && isMember(cid)
+          && (!clinicalCol(col) || !restrictedRole(cid));
+      }
+    }
+  }
+}
