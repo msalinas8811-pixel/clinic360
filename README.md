@@ -3,16 +3,16 @@
 Gestión integral de consultorios **dentales y médicos** en una sola PWA: citas, pacientes, expediente clínico, odontograma, recordatorios, caja, personal, inventario, documentos, reportes, portal del paciente y configuración.
 
 - **App:** https://msalinas8811-pixel.github.io/clinic360/
-- **Backend:** Firebase (proyecto `clinic360-sv`): Authentication (correo y contraseña) + Cloud Firestore con caché offline.
+- **Backend:** Firebase (proyecto `clinic360-sv`): Authentication (Google o correo y contraseña) + Cloud Firestore con caché offline.
 
 ## Cómo se usa
-1. Entra a la app y **crea tu cuenta** con correo y contraseña.
+1. Entra a la app con **Google** o crea tu cuenta con correo y contraseña.
 2. Crea tu clínica (vacía o con datos de demostración). Quedas como **Administrador**.
-3. En **Configuración → Usuarios y roles**, agrega a cada persona con su **correo** y rol. Esa persona crea su cuenta con ese mismo correo y entra directo a la clínica.
+3. En **Configuración → Usuarios y roles → Crear usuario**, el Administrador crea la cuenta de cada persona (Recepción, Técnico, Profesional…) con su correo; puede poner una contraseña temporal o enviarle un enlace para que elija la suya.
 
 ## Seguridad (`firestore.rules`)
 - Cada clínica es un espacio aislado: solo sus miembros leen o escriben sus datos.
-- Recepción y Asistente **no pueden leer** expedientes, odontogramas ni planes de tratamiento (lo bloquea el servidor, no solo la pantalla).
+- Solo Administrador y Profesional **pueden leer** expedientes, odontogramas ni planes de tratamiento (lo bloquea el servidor, no solo la pantalla); Recepción, Técnico y Asistente no tienen acceso.
 - Solo el Administrador cambia roles y miembros.
 - Todo cambio queda en el registro de actividad.
 

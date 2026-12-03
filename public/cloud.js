@@ -1,6 +1,6 @@
 // CLINIC 360 — capa de nube: autenticación, alta de clínica, invitaciones y sincronización con Firestore.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, updateProfile } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, updateProfile, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, query, where, getDocs, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -23,7 +23,7 @@ const synced = {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const restricted = () => ['Recepción', 'Asistente'].includes(myRole);
+const restricted = () => !['Administrador', 'Profesional'].includes(myRole);
 // JSON estable: claves ordenadas, sin campos internos (_x) ni undefined
 function norm(v) {
   if (Array.isArray(v)) return v.map(norm);
@@ -46,7 +46,11 @@ const ERR = {
   'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'Correo o contraseña incorrectos.', 'auth/user-not-found': 'No existe una cuenta con ese correo.',
   'auth/email-already-in-use': 'Ya existe una cuenta con ese correo. Usa “Entrar”.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
   'auth/invalid-email': 'El correo no es válido.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/network-request-failed': 'Sin conexión a internet.',
-  'permission-denied': 'No tienes permiso para esta acción.'
+  'permission-denied': 'No tienes permiso para esta acción.',
+  'auth/unauthorized-domain': 'Este sitio aún no está autorizado para entrar con Google. El administrador debe agregarlo en Firebase → Authentication → Configuración → Dominios autorizados.',
+  'auth/popup-closed-by-user': 'Se cerró la ventana de Google antes de terminar.', 'auth/cancelled-popup-request': 'Se cerró la ventana de Google antes de terminar.',
+  'auth/account-exists-with-different-credential': 'Ese correo ya tiene cuenta con contraseña. Entra con correo y contraseña.',
+  'auth/operation-not-allowed': 'Este método de acceso no está activado en Firebase.'
 };
 const errMsg = e => ERR[e && e.code] || (e && e.message) || 'Ocurrió un error.';
 
@@ -70,6 +74,8 @@ function loginScreen(mode = 'login', note = '') {
    <label class="f"><span>Contraseña</span><input name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="6" required></label>
    <button class="btn" type="submit">${reg ? 'Crear cuenta' : 'Entrar'}</button>
   </form>
+  <div class="row" style="margin:14px 0 4px;gap:10px;color:var(--mut);font-size:13px"><span style="flex:1;border-top:1px solid var(--bd)"></span>o<span style="flex:1;border-top:1px solid var(--bd)"></span></div>
+  <button class="btn ghost" id="googleBtn" type="button" style="width:100%"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar con Google</button>
   <div class="row" style="margin-top:12px;justify-content:space-between">
    <button class="btn link" id="authToggle" type="button">${reg ? 'Ya tengo cuenta' : 'Crear una cuenta nueva'}</button>
    ${reg ? '' : '<button class="btn link" id="authReset" type="button">Olvidé mi contraseña</button>'}
@@ -81,6 +87,14 @@ function loginScreen(mode = 'login', note = '') {
       if (reg) { const c = await createUserWithEmailAndPassword(auth, o.email.trim(), o.password); await updateProfile(c.user, { displayName: o.name.trim() }); }
       else await signInWithEmailAndPassword(auth, o.email.trim(), o.password);
     } catch (err) { el.querySelector('#authMsg').innerHTML = msgBox(errMsg(err)); b.disabled = false; b.textContent = reg ? 'Crear cuenta' : 'Entrar'; }
+  };
+  el.querySelector('#googleBtn').onclick = async () => {
+    const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    try { await signInWithPopup(auth, p); }
+    catch (err) {
+      if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') { try { await signInWithRedirect(auth, p); return; } catch (e2) { err = e2; } }
+      el.querySelector('#authMsg').innerHTML = msgBox(errMsg(err));
+    }
   };
   el.querySelector('#authToggle').onclick = () => loginScreen(reg ? 'login' : 'register');
   const r = el.querySelector('#authReset');
@@ -231,6 +245,33 @@ window.C360_onSave = D => {
   if (ops.some(o => o.key === 'users')) syncAccess(ops);
 };
 
+/* El Administrador crea la cuenta de una persona del personal sin cerrar su propia sesión */
+let auth2 = null;
+window.C360_createAccount = async ({ name, email, role, password, sendReset }) => {
+  if (myRole !== 'Administrador') throw new Error('Solo el Administrador puede crear cuentas.');
+  email = String(email || '').trim().toLowerCase();
+  if (!auth2) auth2 = initializeAuth(initializeApp(firebaseConfig, 'clinic360-admin'), { persistence: inMemoryPersistence });
+  const pw = password || (newId() + newId() + 'A9!');
+  let newUid = null, existed = false;
+  try {
+    const c = await createUserWithEmailAndPassword(auth2, email, pw);
+    newUid = c.user.uid; await updateProfile(c.user, { displayName: name }).catch(() => {});
+    await signOut(auth2).catch(() => {});
+  } catch (e) {
+    if (e.code !== 'auth/email-already-in-use') throw new Error(errMsg(e));
+    existed = true;
+  }
+  if (newUid) {
+    await setDoc(doc(db, 'clinics', cid, 'members', newUid), { role, email, name, createdBy: me.email.toLowerCase(), joinedAt: new Date().toISOString() });
+    await setDoc(doc(db, 'userIndex', newUid), { clinicId: cid });
+  }
+  await setDoc(doc(db, 'invites', email), { clinicId: cid, role, name, invitedBy: me.email.toLowerCase(), at: new Date().toISOString() });
+  let mailed = false;
+  if (sendReset || !password) { try { await sendPasswordResetEmail(auth, email); mailed = true; } catch (e) { console.warn(e); } }
+  return { existed, mailed };
+};
+window.C360_resetPassword = async email => { await sendPasswordResetEmail(auth, String(email).trim()); };
+
 window.C360_logout = async () => { unsubs.forEach(u => u()); unsubs = []; try { await signOut(auth); } catch (e) {} location.hash = ''; location.reload(); };
 
 /* ---------- sincronización en tiempo real ---------- */
@@ -293,6 +334,7 @@ function boot() {
 }
 
 /* ---------- flujo de acceso ---------- */
+getRedirectResult(auth).catch(e => { if (!me) loginScreen('login', msgBox(errMsg(e))); });
 onAuthStateChanged(auth, async user => {
   if (!user) { me = null; loginScreen(); return; }
   if (me && me.uid === user.uid && booted) return;

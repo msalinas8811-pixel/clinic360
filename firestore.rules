@@ -2,7 +2,8 @@ rules_version = '2';
 // CLINIC 360 — reglas de seguridad de Firestore
 // - Cada clínica es un espacio aislado: solo sus miembros leen y escriben sus datos.
 // - Se entra a una clínica creándola (dueño = Administrador) o con una invitación por correo.
-// - Recepción y Asistente no pueden leer expedientes, odontogramas ni planes de tratamiento.
+// - El Administrador crea las cuentas de su personal (Recepción, Técnico, etc.).
+// - Solo Administrador y Profesional leen expedientes, odontogramas y planes de tratamiento.
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
@@ -13,17 +14,19 @@ service cloud.firestore {
     function isAdmin(cid) { return isMember(cid) && myRole(cid) == 'Administrador'; }
     function invitePath() { return /databases/$(db)/documents/invites/$(myEmail()); }
     function clinicalCol(col) { return col in ['records', 'plans', 'odo', 'odoLog']; }
-    function restrictedRole(cid) { return myRole(cid) in ['Recepción', 'Asistente']; }
+    function restrictedRole(cid) { return !(myRole(cid) in ['Administrador', 'Profesional']); }
 
     // Índice: a qué clínica pertenece cada usuario
     match /userIndex/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
+      // el Administrador registra a su personal en su propia clínica
+      allow create: if signedIn() && isAdmin(request.resource.data.clinicId);
     }
 
     // Invitaciones por correo (id = correo en minúsculas)
     match /invites/{email} {
       allow read: if signedIn() && (myEmail() == email || isAdmin(resource.data.clinicId));
-      allow create, update: if signedIn() && isAdmin(request.resource.data.clinicId);
+      allow create: if signedIn() && isAdmin(request.resource.data.clinicId);
       allow delete: if signedIn() && (myEmail() == email || isAdmin(resource.data.clinicId));
     }
 
@@ -34,13 +37,13 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if isMember(cid);
-        allow create: if signedIn() && uid == request.auth.uid && (
+        allow create: if isAdmin(cid) || (signedIn() && uid == request.auth.uid && (
           (get(/databases/$(db)/documents/clinics/$(cid)).data.owner == request.auth.uid
             && request.resource.data.role == 'Administrador')
           || (exists(invitePath())
             && get(invitePath()).data.clinicId == cid
             && request.resource.data.role == get(invitePath()).data.role)
-        );
+        ));
         allow update, delete: if isAdmin(cid);
       }
 
