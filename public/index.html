@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CLINIC 360</title>
-<meta name="theme-color" content="#0b7a75">
+<meta name="theme-color" content="#0891b2">
 <meta name="description" content="Citas, pacientes, expedientes, odontograma, caja e inventario para consultorios dentales y médicos.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -212,6 +212,59 @@ table.hrs td{padding:5px 6px}table.hrs input[type=time]{min-height:38px;padding:
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}}
 #printArea{display:none}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--bd)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<style>
+/* ===== Tema CYAN GLASS =====
+   Vidrio esmerilado sobre un fondo de luz cyan: barra lateral, menú, barra superior, tarjetas y ventanas translúcidas. */
+:root{--acc:light-dark(#0891b2,#22d3ee);--acc2:light-dark(#06b6d4,#67e8f9);--acc-soft:light-dark(rgba(8,145,178,.13),rgba(34,211,238,.15));--acc-ink:#fff;
+--bg:light-dark(#e6f5f9,#061218);--card:light-dark(rgba(255,255,255,.56),rgba(16,32,40,.52));--solid:light-dark(#ffffff,#0f1f28);
+--bd:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.09));--line:light-dark(rgba(8,51,68,.10),rgba(255,255,255,.08));--soft:light-dark(rgba(8,145,178,.07),rgba(255,255,255,.05));
+--glass-sh:0 10px 34px light-dark(rgba(8,60,80,.10),rgba(0,0,0,.40));--glow:light-dark(rgba(8,145,178,.32),rgba(34,211,238,.25));
+--page-bg:radial-gradient(1100px 640px at 6% -8%,light-dark(rgba(34,211,238,.42),rgba(34,211,238,.17)),transparent 62%),radial-gradient(900px 560px at 100% 2%,light-dark(rgba(14,165,233,.26),rgba(14,165,233,.11)),transparent 60%),radial-gradient(1000px 720px at 60% 115%,light-dark(rgba(45,212,191,.26),rgba(45,212,191,.09)),transparent 62%),var(--bg)}
+body.medical{--acc:light-dark(#0e7490,#38bdf8);--acc2:light-dark(#0891b2,#7dd3fc);--acc-soft:light-dark(rgba(14,116,144,.13),rgba(56,189,248,.15));--glow:light-dark(rgba(14,116,144,.32),rgba(56,189,248,.25))}
+body{background:var(--page-bg);background-attachment:fixed}
+.lock{background:var(--page-bg)}
+.card,.side,.top,.cal,.month,.mbox{-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%)}
+.card{background:var(--card);border:1px solid var(--bd);box-shadow:var(--glass-sh);border-radius:18px}
+.side{background:light-dark(rgba(255,255,255,.48),rgba(10,24,31,.55));border-right:1px solid var(--bd);box-shadow:var(--glass-sh)}
+.top{background:light-dark(rgba(255,255,255,.5),rgba(10,24,31,.55));border-bottom:1px solid var(--bd)}
+.brand .mk{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 18px var(--glow);border-radius:12px}
+.nav a{border-radius:12px;transition:background .15s,color .15s}
+.nav a:hover{background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.06))}
+.nav a.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 8px 20px var(--glow)}
+.nav a.on .n{color:rgba(255,255,255,.85)}
+.nav .cnt{background:light-dark(#e11d48,#fb7185)}
+.nav a.on .cnt{background:#fff;color:var(--acc)}
+.btn{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;box-shadow:0 4px 14px var(--glow);border-radius:11px}
+.btn.ghost{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.06));border-color:var(--line);box-shadow:none;color:var(--ink)}
+.btn.ghost:hover{background:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.1))}
+.btn.red{background:var(--red);box-shadow:none}
+.btn.link{background:none;box-shadow:none;color:var(--acc)}
+.seg{background:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.06));border:1px solid var(--bd)}
+.seg button.on{background:var(--solid);color:var(--acc)}
+input,select,textarea{background:light-dark(rgba(255,255,255,.85),rgba(6,18,24,.7));border-color:var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft);outline:none}
+th,td{border-bottom-color:var(--line)}tr.clk:hover td{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04))}
+.tabs{border-bottom-color:var(--line)}.list>div{border-bottom-color:var(--line)}hr{border-top-color:var(--line)}
+.kpi .v{background:linear-gradient(135deg,var(--ink),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cal,.month{background:var(--card);border-color:var(--bd);box-shadow:var(--glass-sh);border-radius:16px}
+.cal-h{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04));border-bottom-color:var(--line)}.cal-h div{border-left-color:var(--line)}
+.hours div{border-bottom-color:var(--line)}
+.col{border-left-color:var(--line);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--line) 35px,var(--line) 36px)}
+.ev{background:var(--solid)}
+.month .h{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04))}.month .d{border-color:var(--line)}
+.mbg{background:rgba(4,30,40,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mbox{background:light-dark(rgba(255,255,255,.84),rgba(14,28,36,.88));border:1px solid var(--bd);border-radius:20px}
+.mh{border-bottom-color:var(--line)}.mf{border-top-color:var(--line)}
+.x{background:light-dark(rgba(8,145,178,.08),rgba(255,255,255,.08))}
+.tools button{background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.05));border-color:var(--line)}
+.tools button.on{background:var(--acc-soft);border-color:var(--acc)}
+.phone .ph-top{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.av{background:var(--acc-soft)}
+.hb .fl,.bar .bf{background:linear-gradient(180deg,var(--acc2),var(--acc))}
+.hb .fl{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+#toast{background:light-dark(rgba(8,40,52,.92),rgba(230,250,255,.92));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media (prefers-reduced-transparency:reduce){.card,.side,.top,.mbox{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -430,7 +483,7 @@ function renderNav(){
  const pend=DB.requests.filter(r=>r.status==='pendiente').length;
  $('#nav').innerHTML=MODS.filter(m=>can(m[0])).map((m,i)=>`<a href="#${m[0]}" data-go="${m[0]}" class="${S.view===m[0]?'on':''}"><span class="n">${pad(MODS.indexOf(m)+1)}</span>${icon(m[0])}<span>${esc(modName(m[0]))}</span>${m[0]==='citas'&&pend?`<span class="cnt">${pend}</span>`:''}${m[0]==='panel'&&alertsCount()?`<span class="cnt">${alertsCount()}</span>`:''}</a>`).join('');
  $('#brandSub').textContent=MODE()==='dental'?'CLINIC 360 Dental':'CLINIC 360 Medical';
- $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 1.6</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
+ $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 1.7</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
 }
 function renderTop(){
  const u=curUser();
@@ -676,7 +729,7 @@ const SURF_ST={caries:['Caries','#e53935'],restauracion:['Restauración','#1e66d
 const WHOLE_ST={ausente:['Ausente','#7b8790'],extraccion:['Extracción indicada','#e53935'],corona:['Corona','#1e66d0'],endodoncia:['Endodoncia','#8b3fd6'],implante:['Implante','#0b7a75']};
 function toothSVG(pid,n){
  const t=((DB.odo[pid]||{})[n])||{},s=t.s||{},q=Math.floor(n/10);const leftIsMesial=[2,3,6,7].includes(q);
- const L=leftIsMesial?'M':'D',R=leftIsMesial?'D':'M';const col=k=>s[k]?SURF_ST[s[k]][1]:'var(--card)';
+ const L=leftIsMesial?'M':'D',R=leftIsMesial?'D':'M';const col=k=>s[k]?SURF_ST[s[k]][1]:'var(--solid)';
  const w=t.w;const ov=w==='ausente'?'<path d="M4 4L36 36M36 4L4 36" stroke="#7b8790" stroke-width="3"/>':w==='extraccion'?'<path d="M4 4L36 36M36 4L4 36" stroke="#e53935" stroke-width="3"/>':w==='corona'?'<circle cx="20" cy="20" r="18" fill="none" stroke="#1e66d0" stroke-width="3"/>':w==='endodoncia'?'<path d="M20 2V38" stroke="#8b3fd6" stroke-width="3"/>':w==='implante'?'<text x="20" y="26" text-anchor="middle" font-size="16" font-weight="800" fill="#0b7a75">I</text>':'';
  const P=(k,pts)=>`<polygon points="${pts}" fill="${col(k)}" data-act="odo" data-pid="${pid}" data-n="${n}" data-s="${k}"><title>${n} ${k}</title></polygon>`;
  return `<svg viewBox="0 0 40 40" role="img" aria-label="Pieza ${n}">${P('V','0,0 40,0 28,12 12,12')}${P(R,'40,0 40,40 28,28 28,12')}${P('L','0,40 40,40 28,28 12,28')}${P(L,'0,0 12,12 12,28 0,40')}<rect class="sf" x="12" y="12" width="16" height="16" fill="${col('O')}" data-act="odo" data-pid="${pid}" data-n="${n}" data-s="O"></rect><g pointer-events="none">${ov}</g></svg>`;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reservar cita</title>
-<meta name="theme-color" content="#0b7a75">
+<meta name="theme-color" content="#0891b2">
 <meta name="description" content="Reserve su cita en línea: elija servicio, profesional, día y hora disponibles.">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,9 +15,9 @@
    PICTURE: la herramienta: días y horas libres, grandes y tocables.
    COLOUR and TYPE: blanco + tinta grafito, teal clínico; Figtree, cifras tabulares.
    LAYOUT: una sola columna, pasos numerados, resumen fijo abajo en el teléfono. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0f1417);--card:light-dark(#fff,#171e22);--ink:light-dark(#18232b,#e6edf1);--mut:light-dark(#5d6b75,#93a3ad);--bd:light-dark(#e2e8ec,#26323a);--soft:light-dark(#f0f4f6,#1d262c);--acc:light-dark(#0b7a75,#3cc7bd);--acc-soft:light-dark(#e2f4f2,#123433);--red:light-dark(#c62828,#ff6b6b);--red-soft:light-dark(#fdecec,#3a1c1c)}
+:root{color-scheme:light dark;--bg:light-dark(#e6f5f9,#061218);--card:light-dark(rgba(255,255,255,.6),rgba(16,32,40,.55));--solid:light-dark(#fff,#0f1f28);--ink:light-dark(#18232b,#e6edf1);--mut:light-dark(#5d6b75,#93a3ad);--bd:light-dark(rgba(8,51,68,.12),rgba(255,255,255,.1));--soft:light-dark(#f0f4f6,#1d262c);--acc:light-dark(#0891b2,#22d3ee);--acc2:light-dark(#06b6d4,#67e8f9);--acc-soft:light-dark(rgba(8,145,178,.12),rgba(34,211,238,.15));--red:light-dark(#c62828,#ff6b6b);--red-soft:light-dark(#fdecec,#3a1c1c)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:96px}
+body{margin:0;background:radial-gradient(900px 520px at 0% 0%,light-dark(rgba(34,211,238,.35),rgba(34,211,238,.14)),transparent 60%),radial-gradient(800px 600px at 100% 100%,light-dark(rgba(45,212,191,.25),rgba(45,212,191,.08)),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:96px}
 h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
 button,input,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -25,47 +25,47 @@ button,input,textarea{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-.hd{background:var(--acc);color:#fff;padding:28px max(5vw,18px) 64px}
+.hd{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:28px max(5vw,18px) 64px}
 .hd .in{max-width:720px;margin:0 auto}
 .hd small{opacity:.85;font-weight:600;letter-spacing:.01em}
 .hd h1{font-size:clamp(26px,5vw,36px);font-weight:800;margin:4px 0 6px}
 .hd p{margin:0;opacity:.92;font-size:15px}
 .wrap{max-width:720px;margin:-44px auto 0;padding:0 max(4vw,14px)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px rgba(0,0,0,.05)}
+.card{background:var(--card);border:1px solid light-dark(rgba(255,255,255,.8),rgba(255,255,255,.09));border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 10px 34px light-dark(rgba(8,60,80,.10),rgba(0,0,0,.4));-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%)}
 .st{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .st b{width:28px;height:28px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-size:14px;flex:none}
 .st h2{font-size:18px;font-weight:700}
 .card.dim{opacity:.5;pointer-events:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--bd);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;min-height:48px}
+.chip{border:1.5px solid var(--bd);background:var(--solid);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;min-height:48px}
 .chip:hover{border-color:var(--acc)}
 .chip.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
 .chip small{display:block;color:var(--mut);font-size:13px}
 .chip.on small{color:var(--acc)}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.day{flex:none;scroll-snap-align:start;width:76px;border:1.5px solid var(--bd);background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer}
+.day{flex:none;scroll-snap-align:start;width:76px;border:1.5px solid var(--bd);background:var(--solid);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer}
 .day .w{font-size:12px;color:var(--mut);font-weight:600;text-transform:capitalize}
 .day .n{font-size:24px;font-weight:800;line-height:1.1}
 .day .m{font-size:12px;color:var(--mut);text-transform:capitalize}
 .day .c{font-size:11.5px;color:var(--acc);font-weight:700;margin-top:2px}
-.day.on{border-color:var(--acc);background:var(--acc);color:#fff}.day.on .w,.day.on .m,.day.on .c{color:#fff}
+.day.on{border-color:transparent;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 6px 16px rgba(8,145,178,.3)}.day.on .w,.day.on .m,.day.on .c{color:#fff}
 .day:disabled{opacity:.4;cursor:default}
 .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
-.time{border:1.5px solid var(--bd);background:var(--card);border-radius:10px;padding:11px 0;font-weight:700;cursor:pointer;min-height:46px}
-.time.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.time{border:1.5px solid var(--bd);background:var(--solid);border-radius:10px;padding:11px 0;font-weight:700;cursor:pointer;min-height:46px}
+.time.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
 label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:12px}
-input,textarea{background:var(--card);border:1.5px solid var(--bd);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;font-weight:400}
+input,textarea{background:var(--solid);border:1.5px solid var(--bd);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;font-weight:400}
 textarea{min-height:70px;resize:vertical}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:var(--acc);color:#fff;border-radius:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;min-height:52px;text-decoration:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 16px rgba(8,145,178,.28);color:#fff;border-radius:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;min-height:52px;text-decoration:none}
 .btn:disabled{opacity:.5;cursor:default}
-.btn.gh{background:var(--card);color:var(--ink);border:1.5px solid var(--bd)}
+.btn.gh{box-shadow:none;background:var(--solid);color:var(--ink);border:1.5px solid var(--bd)}
 .mut{color:var(--mut)}.sm{font-size:14px}
 .err{background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .live i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 2s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--bd);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));z-index:5}
 .bar .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
 .bar .s{flex:1;font-size:14px;line-height:1.3}
 .bar .btn{width:auto;padding:12px 22px}
