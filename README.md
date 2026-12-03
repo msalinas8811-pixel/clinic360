@@ -8,7 +8,8 @@ Gestión integral de consultorios **dentales y médicos** en una sola PWA: citas
 ## Cómo se usa
 1. Entra a la app con **Google** o crea tu cuenta con correo y contraseña.
 2. Crea tu clínica (vacía o con datos de demostración). Quedas como **Administrador**.
-3. En **Configuración → Usuarios y roles → Crear usuario**, el Administrador crea la cuenta de cada persona (Recepción, Técnico, Profesional…) con su correo; puede poner una contraseña temporal o enviarle un enlace para que elija la suya.
+3. En **Configuración → Usuarios y roles → Crear usuario**, el Administrador crea la cuenta de cada persona (Recepción, Técnico, Profesional…) con su correo, marca qué funciones puede usar y pone una contraseña temporal o le envía un enlace para que elija la suya.
+4. En **Configuración → Consultorio → Módulos del sistema**, el Administrador activa o desactiva módulos para toda la clínica.
 
 ## Seguridad (`firestore.rules`)
 - Cada clínica es un espacio aislado: solo sus miembros leen o escriben sus datos.

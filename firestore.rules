@@ -3,7 +3,7 @@ rules_version = '2';
 // - Cada clínica es un espacio aislado: solo sus miembros leen y escriben sus datos.
 // - Se entra a una clínica creándola (dueño = Administrador) o con una invitación por correo.
 // - El Administrador crea las cuentas de su personal (Recepción, Técnico, etc.).
-// - Solo Administrador y Profesional leen expedientes, odontogramas y planes de tratamiento.
+// - Expedientes, odontogramas y planes: Administrador, Profesional o quien el Administrador autorice (clinical = true).
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
@@ -14,7 +14,7 @@ service cloud.firestore {
     function isAdmin(cid) { return isMember(cid) && myRole(cid) == 'Administrador'; }
     function invitePath() { return /databases/$(db)/documents/invites/$(myEmail()); }
     function clinicalCol(col) { return col in ['records', 'plans', 'odo', 'odoLog']; }
-    function restrictedRole(cid) { return !(myRole(cid) in ['Administrador', 'Profesional']); }
+    function restrictedRole(cid) { return !(myRole(cid) in ['Administrador', 'Profesional']) && get(memberPath(cid)).data.get('clinical', false) != true; }
 
     // Índice: a qué clínica pertenece cada usuario
     match /userIndex/{uid} {
@@ -42,7 +42,8 @@ service cloud.firestore {
             && request.resource.data.role == 'Administrador')
           || (exists(invitePath())
             && get(invitePath()).data.clinicId == cid
-            && request.resource.data.role == get(invitePath()).data.role)
+            && request.resource.data.role == get(invitePath()).data.role
+            && request.resource.data.get('clinical', false) == get(invitePath()).data.get('clinical', false))
         ));
         allow update, delete: if isAdmin(cid);
       }

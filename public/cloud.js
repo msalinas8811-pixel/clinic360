@@ -16,14 +16,15 @@ const CLINICAL = ['records','plans','odo','odoLog'];
 const SORT_DESC = { log: 'at', odoLog: 'date', moves: 'date' };
 const MODE_KEY = 'c360_mode';
 
-let me = null, cid = null, myRole = null, booted = false, staging = null, unsubs = [], pendingWrites = 0, renderTimer = null;
+let me = null, cid = null, myRole = null, myClinical = false, booted = false, staging = null, unsubs = [], pendingWrites = 0, renderTimer = null;
 const synced = {};
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const restricted = () => !['Administrador', 'Profesional'].includes(myRole);
+const restricted = () => !['Administrador', 'Profesional'].includes(myRole) && !myClinical;
+const clinicalOf = u => ['Administrador', 'Profesional'].includes(u.role) || (Array.isArray(u.perms) && u.perms.includes('expediente'));
 // JSON estable: claves ordenadas, sin campos internos (_x) ni undefined
 function norm(v) {
   if (Array.isArray(v)) return v.map(norm);
@@ -228,9 +229,9 @@ async function syncAccess(ops) {
         for (const m of ms.docs) await deleteDoc(m.ref);
       }
       if (newEmail && newEmail !== email0) {
-        await setDoc(doc(db, 'invites', newEmail), { clinicId: cid, role: after.role, name: after.name || '', invitedBy: email0, at: new Date().toISOString() });
+        await setDoc(doc(db, 'invites', newEmail), { clinicId: cid, role: after.role, clinical: clinicalOf(after), name: after.name || '', invitedBy: email0, at: new Date().toISOString() });
         const ms = await getDocs(query(collection(db, 'clinics', cid, 'members'), where('email', '==', newEmail)));
-        for (const m of ms.docs) if (m.data().role !== after.role) await updateDoc(m.ref, { role: after.role });
+        for (const m of ms.docs) if (m.data().role !== after.role || (m.data().clinical === true) !== clinicalOf(after)) await updateDoc(m.ref, { role: after.role, clinical: clinicalOf(after) });
       }
     } catch (e) { console.warn('access sync', e); window.C360.toast('No se pudo actualizar el acceso de ' + (newEmail || oldEmail)); }
   }
@@ -247,7 +248,8 @@ window.C360_onSave = D => {
 
 /* El Administrador crea la cuenta de una persona del personal sin cerrar su propia sesión */
 let auth2 = null;
-window.C360_createAccount = async ({ name, email, role, password, sendReset }) => {
+window.C360_createAccount = async ({ name, email, role, password, sendReset, perms }) => {
+  const clinical = clinicalOf({ role, perms });
   if (myRole !== 'Administrador') throw new Error('Solo el Administrador puede crear cuentas.');
   email = String(email || '').trim().toLowerCase();
   if (!auth2) auth2 = initializeAuth(initializeApp(firebaseConfig, 'clinic360-admin'), { persistence: inMemoryPersistence });
@@ -262,10 +264,10 @@ window.C360_createAccount = async ({ name, email, role, password, sendReset }) =
     existed = true;
   }
   if (newUid) {
-    await setDoc(doc(db, 'clinics', cid, 'members', newUid), { role, email, name, createdBy: me.email.toLowerCase(), joinedAt: new Date().toISOString() });
+    await setDoc(doc(db, 'clinics', cid, 'members', newUid), { role, clinical, email, name, createdBy: me.email.toLowerCase(), joinedAt: new Date().toISOString() });
     await setDoc(doc(db, 'userIndex', newUid), { clinicId: cid });
   }
-  await setDoc(doc(db, 'invites', email), { clinicId: cid, role, name, invitedBy: me.email.toLowerCase(), at: new Date().toISOString() });
+  await setDoc(doc(db, 'invites', email), { clinicId: cid, role, clinical, name, invitedBy: me.email.toLowerCase(), at: new Date().toISOString() });
   let mailed = false;
   if (sendReset || !password) { try { await sendPasswordResetEmail(auth, email); mailed = true; } catch (e) { console.warn(e); } }
   return { existed, mailed };
@@ -346,13 +348,13 @@ onAuthStateChanged(auth, async user => {
     if (idx.exists()) {
       clinicId = idx.data().clinicId;
       const m = await getDoc(doc(db, 'clinics', clinicId, 'members', user.uid)).catch(() => null);
-      if (m && m.exists()) myRole = m.data().role; else clinicId = null;
+      if (m && m.exists()) { myRole = m.data().role; myClinical = m.data().clinical === true; } else clinicId = null;
     }
     if (!clinicId) {
       const inv = await getDoc(doc(db, 'invites', email)).catch(() => null);
       if (inv && inv.exists()) {
-        clinicId = inv.data().clinicId; myRole = inv.data().role;
-        await setDoc(doc(db, 'clinics', clinicId, 'members', user.uid), { role: myRole, email, name: user.displayName || inv.data().name || email, joinedAt: new Date().toISOString() });
+        clinicId = inv.data().clinicId; myRole = inv.data().role; myClinical = inv.data().clinical === true;
+        await setDoc(doc(db, 'clinics', clinicId, 'members', user.uid), { role: myRole, clinical: myClinical, email, name: user.displayName || inv.data().name || email, joinedAt: new Date().toISOString() });
         await setDoc(doc(db, 'userIndex', user.uid), { clinicId });
       }
     }
