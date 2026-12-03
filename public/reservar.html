@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reservar cita</title>
+<meta name="theme-color" content="#0b7a75">
+<meta name="description" content="Reserve su cita en línea: elija servicio, profesional, día y hora disponibles.">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno y claro, como la recepción de una buena clínica.
+   IDEA: la tarjeta de cita que el paciente se lleva a casa.
+   PICTURE: la herramienta: días y horas libres, grandes y tocables.
+   COLOUR and TYPE: blanco + tinta grafito, teal clínico; Figtree, cifras tabulares.
+   LAYOUT: una sola columna, pasos numerados, resumen fijo abajo en el teléfono. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0f1417);--card:light-dark(#fff,#171e22);--ink:light-dark(#18232b,#e6edf1);--mut:light-dark(#5d6b75,#93a3ad);--bd:light-dark(#e2e8ec,#26323a);--soft:light-dark(#f0f4f6,#1d262c);--acc:light-dark(#0b7a75,#3cc7bd);--acc-soft:light-dark(#e2f4f2,#123433);--red:light-dark(#c62828,#ff6b6b);--red-soft:light-dark(#fdecec,#3a1c1c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:96px}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hd{background:var(--acc);color:#fff;padding:28px max(5vw,18px) 64px}
+.hd .in{max-width:720px;margin:0 auto}
+.hd small{opacity:.85;font-weight:600;letter-spacing:.01em}
+.hd h1{font-size:clamp(26px,5vw,36px);font-weight:800;margin:4px 0 6px}
+.hd p{margin:0;opacity:.92;font-size:15px}
+.wrap{max-width:720px;margin:-44px auto 0;padding:0 max(4vw,14px)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px rgba(0,0,0,.05)}
+.st{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.st b{width:28px;height:28px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-size:14px;flex:none}
+.st h2{font-size:18px;font-weight:700}
+.card.dim{opacity:.5;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--bd);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;min-height:48px}
+.chip:hover{border-color:var(--acc)}
+.chip.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.chip small{display:block;color:var(--mut);font-size:13px}
+.chip.on small{color:var(--acc)}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.day{flex:none;scroll-snap-align:start;width:76px;border:1.5px solid var(--bd);background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer}
+.day .w{font-size:12px;color:var(--mut);font-weight:600;text-transform:capitalize}
+.day .n{font-size:24px;font-weight:800;line-height:1.1}
+.day .m{font-size:12px;color:var(--mut);text-transform:capitalize}
+.day .c{font-size:11.5px;color:var(--acc);font-weight:700;margin-top:2px}
+.day.on{border-color:var(--acc);background:var(--acc);color:#fff}.day.on .w,.day.on .m,.day.on .c{color:#fff}
+.day:disabled{opacity:.4;cursor:default}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.time{border:1.5px solid var(--bd);background:var(--card);border-radius:10px;padding:11px 0;font-weight:700;cursor:pointer;min-height:46px}
+.time.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:12px}
+input,textarea{background:var(--card);border:1.5px solid var(--bd);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;font-weight:400}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:var(--acc);color:#fff;border-radius:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;min-height:52px;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.gh{background:var(--card);color:var(--ink);border:1.5px solid var(--bd)}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.err{background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.live i{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.bar .s{flex:1;font-size:14px;line-height:1.3}
+.bar .btn{width:auto;padding:12px 22px}
+.ticket{border:2px dashed var(--acc);border-radius:16px;padding:18px;margin:14px 0}
+.ticket .t{font-size:clamp(26px,6vw,34px);font-weight:800;color:var(--acc)}
+.ft{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 20px}
+.empty{padding:16px;text-align:center;color:var(--mut);background:var(--soft);border-radius:12px}
+</style>
+<header class="hd"><div class="in"><small>Citas en línea</small><h1 id="cName">Reservar cita</h1><p id="cInfo">Cargando horarios disponibles…</p></div></header>
+<main class="wrap" id="app"><div class="card"><p class="mut" style="margin:0">Cargando…</p></div></main>
+<div class="bar" id="bar" hidden></div>
+<p class="ft">Reservas con CLINIC 360 · Sus datos solo los ve la clínica.</p>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, collection, onSnapshot, query, where, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const dStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pd = s => new Date(s + 'T00:00:00');
+const today = () => dStr(new Date());
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return dStr(d); };
+const t2m = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+const m2t = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const fLong = s => { const d = pd(s); return DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MES[d.getMonth()]; };
+const h12 = t => { const m = t2m(t), h = Math.floor(m / 60); return ((h % 12) || 12) + ':' + pad(m % 60) + (h < 12 ? ' a. m.' : ' p. m.'); };
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const money = n => '$' + Number(n || 0).toFixed(2);
+
+const cid = new URLSearchParams(location.search).get('c');
+const S = { area: '', serviceId: '', staffId: 'any', date: '', time: '', sending: false, done: null, err: '' };
+let pub = null, slots = [], loaded = { pub: false, slots: false };
+
+if (!cid) fatal('Este enlace de reservas no es válido. Pida a la clínica el enlace correcto.');
+else {
+  const db = getFirestore(initializeApp(firebaseConfig));
+  window._db = db;
+  onSnapshot(doc(db, 'public', cid), s => { pub = s.exists() ? s.data() : null; loaded.pub = true; render(); }, () => fatal('No se pudo cargar la información de la clínica. Revise su conexión e intente de nuevo.'));
+  onSnapshot(query(collection(db, 'public', cid, 'slots'), where('date', '>=', today())), s => { slots = s.docs.map(d => d.data()); loaded.slots = true; render(); }, () => { loaded.slots = true; render(); });
+}
+function fatal(t) { $('#cInfo').textContent = ''; $('#app').innerHTML = `<div class="card"><div class="err" style="margin:0">${esc(t)}</div></div>`; }
+
+/* ---------- disponibilidad ---------- */
+const svcList = () => (pub.services || []).filter(v => v.area === S.area);
+const svc = () => (pub.services || []).find(v => v.id === S.serviceId);
+const staffList = () => (pub.staff || []).filter(x => x.area === S.area);
+const dur = () => (svc() || {}).duration || pub.booking.step || 30;
+function blocked(st, date) { return (pub.blocks || []).some(b => date >= b.from && date <= b.to && (!b.staffId || b.staffId === st.id)); }
+function busyOf(st, date) {
+  return [...(pub.busy || []).filter(b => b.s === st.id && b.d === date).map(b => [t2m(b.t), t2m(b.t) + (+b.m || 30)]),
+          ...slots.filter(x => x.staffId === st.id && x.date === date).map(x => [t2m(x.time), t2m(x.time) + (+x.duration || 30)])];
+}
+function freeFor(st, date) {
+  if (!(st.days || []).includes(pd(date).getDay()) || blocked(st, date)) return [];
+  const d = dur(), step = +pub.booking.step || 30, busy = busyOf(st, date), out = [];
+  const dayOff = Math.round((pd(date) - pd(today())) / 864e5), minAbs = nowMin() + (+pub.booking.notice || 0) * 60;
+  for (let m = t2m(st.start); m + d <= t2m(st.end); m += step) {
+    if (dayOff * 1440 + m < minAbs) continue;
+    if (busy.some(([a, b]) => m < b && a < m + d)) continue;
+    out.push(m);
+  }
+  return out;
+}
+function timesFor(date) {
+  const list = S.staffId === 'any' ? staffList() : staffList().filter(x => x.id === S.staffId);
+  const map = new Map();
+  for (const st of list) for (const m of freeFor(st, date)) if (!map.has(m)) map.set(m, st.id);
+  return [...map.entries()].sort((a, b) => a[0] - b[0]);
+}
+const daysList = () => Array.from({ length: (+pub.booking.days || 30) + 1 }, (_, i) => addDays(today(), i));
+
+/* ---------- interfaz ---------- */
+function render() {
+  if (!loaded.pub) return;
+  if (!pub) return fatal('Esta clínica todavía no tiene activadas las citas en línea.');
+  $('#cName').textContent = pub.name || 'Reservar cita';
+  document.title = 'Reservar cita · ' + (pub.name || 'CLINIC 360');
+  $('#cInfo').innerHTML = [pub.address, pub.phone ? 'Tel. ' + pub.phone : ''].filter(Boolean).map(esc).join(' · ') || 'Reserve en menos de un minuto.';
+  if (!pub.bookingEnabled) { $('#bar').hidden = true; return fatal(`En este momento la clínica no está recibiendo citas en línea.${pub.phone ? ' Llame al ' + pub.phone + '.' : ''}`); }
+  if (S.done) return renderDone();
+  const modes = (pub.modes || []).filter(m => (pub.services || []).some(v => v.area === m));
+  if (!S.area || !modes.includes(S.area)) S.area = modes[0] || '';
+  if (S.serviceId && !svc()) S.serviceId = '';
+  if (S.staffId !== 'any' && !staffList().some(x => x.id === S.staffId)) S.staffId = 'any';
+  let times = [];
+  if (S.date) { times = timesFor(S.date); if (S.time && !times.some(t => m2t(t[0]) === S.time)) { S.time = ''; S.err = 'El horario que eligió acaba de ser tomado. Elija otro, por favor.'; } }
+  const ok1 = !!S.serviceId, ok2 = ok1, ok3 = ok1 && !!S.date, ok4 = ok3 && !!S.time;
+  const ds = daysList();
+  $('#app').innerHTML = `
+  ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
+  ${pub.booking.message ? `<div class="card sm">${esc(pub.booking.message)}</div>` : ''}
+  <section class="card"><div class="st"><b>1</b><h2>¿Qué necesita?</h2><span class="live" style="margin-left:auto"><i></i>En tiempo real</span></div>
+   ${modes.length > 1 ? `<div class="chips" style="margin-bottom:12px">${modes.map(m => `<button class="chip ${S.area === m ? 'on' : ''}" data-area="${m}">${m === 'dental' ? 'Odontología' : 'Medicina'}</button>`).join('')}</div>` : ''}
+   <div class="chips">${svcList().map(v => `<button class="chip ${S.serviceId === v.id ? 'on' : ''}" data-svc="${esc(v.id)}">${esc(v.name)}<small>${v.duration} min${v.price ? ' · ' + money(v.price) : ''}</small></button>`).join('') || '<div class="empty">No hay servicios disponibles en línea.</div>'}</div></section>
+  <section class="card ${ok2 ? '' : 'dim'}"><div class="st"><b>2</b><h2>Profesional</h2></div>
+   <div class="chips"><button class="chip ${S.staffId === 'any' ? 'on' : ''}" data-staff="any">Cualquiera disponible<small>Más horarios</small></button>${staffList().map(x => `<button class="chip ${S.staffId === x.id ? 'on' : ''}" data-staff="${esc(x.id)}">${esc(x.name)}<small>${esc(x.spec || (x.area === 'dental' ? 'Odontología' : 'Medicina'))}</small></button>`).join('')}</div></section>
+  <section class="card ${ok2 ? '' : 'dim'}"><div class="st"><b>3</b><h2>Día</h2></div>
+   <div class="days" id="days">${ok2 ? ds.map(d => { const n = timesFor(d).length, dt = pd(d); return `<button class="day ${S.date === d ? 'on' : ''}" data-date="${d}" ${n ? '' : 'disabled'} aria-label="${fLong(d)}, ${n} horarios"><div class="w">${d === today() ? 'hoy' : DIAS[dt.getDay()].slice(0, 3)}</div><div class="n">${dt.getDate()}</div><div class="m">${MES[dt.getMonth()].slice(0, 3)}</div><div class="c">${n ? n + ' libres' : 'lleno'}</div></button>`; }).join('') : ''}</div></section>
+  <section class="card ${ok3 ? '' : 'dim'}"><div class="st"><b>4</b><h2>Hora${S.date ? ' · ' + fLong(S.date) : ''}</h2></div>
+   ${ok3 ? (times.length ? `<div class="times">${times.map(([m]) => `<button class="time ${S.time === m2t(m) ? 'on' : ''}" data-time="${m2t(m)}">${h12(m2t(m))}</button>`).join('')}</div>` : '<div class="empty">Ya no quedan horarios este día. Elija otro.</div>') : '<p class="mut sm" style="margin:0">Primero elija el día.</p>'}</section>
+  <section class="card ${ok4 ? '' : 'dim'}" id="datos"><div class="st"><b>5</b><h2>Sus datos</h2></div>
+   <form id="f" novalidate>
+    <label>Nombre completo<input name="name" autocomplete="name" required maxlength="100"></label>
+    <label>Teléfono / WhatsApp<input name="phone" inputmode="tel" autocomplete="tel" required placeholder="7000-0000" maxlength="30"></label>
+    <label>Correo (opcional)<input name="email" type="email" autocomplete="email" maxlength="120"></label>
+    <label>Motivo o comentario (opcional)<textarea name="reason" maxlength="300" placeholder="Ej. dolor en una muela desde hace 3 días"></textarea></label>
+    <button class="btn" type="submit" ${ok4 && !S.sending ? '' : 'disabled'}>${S.sending ? 'Reservando…' : 'Confirmar cita'}</button>
+   </form></section>`;
+  const f = $('#f'); if (f && renderDraft) { for (const k in renderDraft) if (f[k]) f[k].value = renderDraft[k]; }
+  const bar = $('#bar');
+  if (ok4) { bar.hidden = false; bar.innerHTML = `<div class="in"><div class="s"><b>${esc(svc().name)}</b><br>${fLong(S.date)} · ${h12(S.time)}</div><a class="btn" href="#datos">Continuar</a></div>`; }
+  else bar.hidden = true;
+  const sel = document.querySelector('.day.on'); if (sel && !sel._seen) { sel.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+}
+let renderDraft = null;
+const keepDraft = () => { const f = $('#f'); if (f) renderDraft = Object.fromEntries(new FormData(f)); };
+
+function renderDone() {
+  const d = S.done; $('#bar').hidden = true;
+  const st = (pub.staff || []).find(x => x.id === d.staffId) || {};
+  const wa = pub.whatsapp ? 'https://wa.me/' + String(pub.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(`Hola, acabo de reservar una cita en línea para el ${fLong(d.date)} a las ${h12(d.time)} (${d.svc}). Mi nombre es ${d.name}.`) : '';
+  $('#app').innerHTML = `<section class="card"><div class="st"><b>✓</b><h2>¡Cita reservada!</h2></div>
+   <p style="margin:0">Gracias, ${esc(d.name.split(' ')[0])}. La clínica le confirmará por WhatsApp o llamada.</p>
+   <div class="ticket"><div class="mut sm">${esc(d.svc)}</div><div class="t">${h12(d.time)}</div><div style="font-weight:700">${cap(fLong(d.date))}</div><div class="mut sm">${esc(st.name || '')}</div><div class="mut sm" style="margin-top:8px">${esc(pub.name || '')}${pub.address ? ' · ' + esc(pub.address) : ''}</div></div>
+   ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener">Avisar a la clínica por WhatsApp</a><div style="height:8px"></div>` : ''}
+   <button class="btn gh" id="again">Reservar otra cita</button>
+   <p class="mut sm" style="margin-bottom:0">Si no puede asistir, avise con anticipación${pub.phone ? ' al ' + esc(pub.phone) : ''}.</p></section>`;
+  $('#again').onclick = () => { S.done = null; S.time = ''; S.date = ''; render(); window.scrollTo(0, 0); };
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-area],[data-svc],[data-staff],[data-date],[data-time]'); if (!b) return;
+  keepDraft(); S.err = '';
+  if (b.dataset.area) { S.area = b.dataset.area; S.serviceId = ''; S.date = ''; S.time = ''; }
+  if (b.dataset.svc) { S.serviceId = b.dataset.svc; S.time = ''; }
+  if (b.dataset.staff) { S.staffId = b.dataset.staff; S.time = ''; }
+  if (b.dataset.date) { S.date = b.dataset.date; S.time = ''; }
+  if (b.dataset.time) { S.time = b.dataset.time; }
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+  if (b.dataset.date) setTimeout(() => { const h = document.querySelector('.times') || document.querySelector('.empty'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+  if (b.dataset.time) setTimeout(() => $('#datos').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+});
+document.addEventListener('input', e => { if (e.target.closest('#f')) keepDraft(); });
+
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; const o = Object.fromEntries(new FormData(f));
+  o.name = String(o.name || '').trim(); o.phone = String(o.phone || '').trim(); o.email = String(o.email || '').trim(); o.reason = String(o.reason || '').trim();
+  if (o.name.length < 2) { S.err = 'Escriba su nombre completo.'; keepDraft(); render(); return; }
+  if (o.phone.replace(/\D/g, '').length < 8) { S.err = 'Escriba un teléfono válido (al menos 8 dígitos).'; keepDraft(); render(); return; }
+  const free = timesFor(S.date).find(t => m2t(t[0]) === S.time);
+  if (!free) { S.err = 'Ese horario ya no está disponible. Elija otro.'; S.time = ''; keepDraft(); render(); return; }
+  const staffId = free[1], v = svc(), duration = v ? v.duration : 30;
+  S.sending = true; keepDraft(); render();
+  try {
+    const db = window._db;
+    const bid = doc(collection(db, 'public', cid, 'bookings')).id, sid = `${staffId}_${S.date}_${S.time}`;
+    const b = writeBatch(db);
+    b.set(doc(db, 'public', cid, 'slots', sid), { staffId, date: S.date, time: S.time, duration, bookingId: bid, at: new Date().toISOString() });
+    b.set(doc(db, 'public', cid, 'bookings', bid), { staffId, date: S.date, time: S.time, duration, serviceId: S.serviceId, reason: o.reason, name: o.name, phone: o.phone, email: o.email, area: S.area, status: 'nueva', at: new Date().toISOString(), slotId: sid });
+    await b.commit();
+    S.done = { name: o.name, date: S.date, time: S.time, staffId, svc: v ? v.name : 'Consulta' }; renderDraft = null;
+  } catch (err) {
+    console.warn(err);
+    S.err = err && err.code === 'permission-denied' ? 'Alguien acaba de reservar ese horario. Elija otro, por favor.' : 'No se pudo reservar. Revise su conexión e intente de nuevo.';
+    S.time = '';
+  }
+  S.sending = false; render(); window.scrollTo(0, 0);
+});
+</script>
+</body>
+</html>

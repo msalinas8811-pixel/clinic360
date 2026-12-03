@@ -11,6 +11,13 @@ Gestión integral de consultorios **dentales y médicos** en una sola PWA: citas
 3. En **Configuración → Usuarios y roles → Crear usuario**, el Administrador crea la cuenta de cada persona (Recepción, Técnico, Profesional…) con su correo, marca qué funciones puede usar y pone una contraseña temporal o le envía un enlace para que elija la suya.
 4. En **Configuración → Consultorio → Módulos del sistema**, el Administrador activa o desactiva módulos para toda la clínica.
 
+## Citas en línea
+- Link público: `https://msalinas8811-pixel.github.io/clinic360/reservar.html?c=ID_DE_LA_CLINICA` (se copia desde **Portal del paciente** o **Configuración → Consultorio**).
+- El paciente elige servicio, profesional (o “cualquiera”), día y hora. Solo ve horarios libres, calculados en tiempo real con el horario laboral, la duración del servicio, los bloqueos y las citas ya agendadas.
+- La reserva entra sola a la agenda como **pendiente** (“Reservada en línea”) y, si el teléfono no existe, crea la ficha del paciente.
+- Un candado por horario (`public/{clínica}/slots/{profesional_fecha_hora}`) impide que dos personas reserven el mismo espacio.
+- La página pública no puede leer datos de pacientes: solo ve horarios ocupados sin nombres.
+
 ## Seguridad (`firestore.rules`)
 - Cada clínica es un espacio aislado: solo sus miembros leen o escriben sus datos.
 - Solo Administrador y Profesional **pueden leer** expedientes, odontogramas y planes de tratamiento (lo bloquea el servidor, no solo la pantalla); Recepción, Técnico y Asistente no tienen acceso.

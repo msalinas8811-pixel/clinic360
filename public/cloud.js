@@ -244,6 +244,7 @@ window.C360_onSave = D => {
   const ops = diffOps(D);
   commitOps(ops).catch(e => { console.error(e); window.C360.toast('No se guardó en la nube: ' + errMsg(e)); });
   if (ops.some(o => o.key === 'users')) syncAccess(ops);
+  if (ops.some(o => ['appts', 'staff', 'services', 'blocks'].includes(o.key) || (o.path || '').startsWith('meta/'))) schedulePublish();
 };
 
 /* El Administrador crea la cuenta de una persona del personal sin cerrar su propia sesión */
@@ -276,6 +277,67 @@ window.C360_resetPassword = async email => { await sendPasswordResetEmail(auth, 
 
 window.C360_logout = async () => { unsubs.forEach(u => u()); unsubs = []; try { await signOut(auth); } catch (e) {} location.hash = ''; location.reload(); };
 
+/* ---------- citas en línea: disponibilidad pública y reservas ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+const dStr = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const todayStr = () => dStr(new Date());
+const addDaysStr = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return dStr(d); };
+let lastPub = '', pubTimer = null;
+function publicDoc(D) {
+  const T = todayStr(), bk = D.clinic.booking || {}, days = Math.min(90, +bk.days || 30), lim = addDaysStr(T, days);
+  const modes = D.clinic.modes || ['dental', 'medical'];
+  const tl = (area, k) => (((D.templates || {})[area] || {})[k] || {}).label || '';
+  return {
+    name: D.clinic.name || '', phone: D.clinic.phone || '', whatsapp: D.clinic.whatsapp || '', address: D.clinic.address || '', modes,
+    bookingEnabled: bk.enabled !== false && !((D.clinic.offMods || []).includes('citas')),
+    booking: { days, step: +bk.step || 30, notice: +bk.notice || 0, message: bk.message || '' },
+    staff: (D.staff || []).filter(x => x.active !== false && (x.role === 'Médico' || x.role === 'Odontólogo') && modes.includes(x.area) && x.online !== false)
+      .map(x => ({ id: x.id, name: x.name, area: x.area, spec: tl(x.area, x.specialty), days: x.days || [], start: x.start, end: x.end, color: x.color || '' })),
+    services: (D.services || []).filter(v => modes.includes(v.area) && v.online !== false).map(v => ({ id: v.id, name: v.name, area: v.area, duration: +v.duration || 30, price: +v.price || 0 })),
+    busy: (D.appts || []).filter(a => a.date >= T && a.date <= lim && a.status !== 'cancelada' && a.status !== 'ausente').map(a => ({ s: a.staffId, d: a.date, t: a.time, m: +a.duration || 30 })),
+    blocks: (D.blocks || []).filter(b => b.to >= T).map(b => ({ staffId: b.staffId || '', from: b.from, to: b.to }))
+  };
+}
+function publishNow(D) {
+  const p = publicDoc(D || window.C360.getDB()), j = J(p);
+  if (j === lastPub) return Promise.resolve();
+  lastPub = j;
+  return setDoc(doc(db, 'public', cid), { ...p, updatedAt: new Date().toISOString() }).catch(e => { lastPub = ''; console.warn('public', e); });
+}
+function schedulePublish() { clearTimeout(pubTimer); pubTimer = setTimeout(() => { if (booted) publishNow(); }, 1200); }
+
+async function processBookings(docs) {
+  const D = window.C360.getDB(); let n = 0; const done = [];
+  for (const d of docs) {
+    const b = d.data(), apptId = 'bk_' + d.id;
+    if (!D.appts.some(a => a.id === apptId)) {
+      const dig = String(b.phone || '').replace(/\D/g, '');
+      let p = dig.length >= 8 && D.patients.find(x => String(x.phone || '').replace(/\D/g, '').slice(-8) === dig.slice(-8));
+      if (!p) {
+        const pid = 'pb_' + (dig.slice(-8) || d.id);
+        p = D.patients.find(x => x.id === pid);
+        if (!p) { p = { id: pid, name: b.name, phone: b.phone, email: b.email || '', sex: '', dob: '', doc: '', address: '', emName: '', emPhone: '', allergies: '', history: '', meds: '', notes: 'Registrado al reservar en línea', photo: '', createdAt: todayStr() }; D.patients.push(p); }
+      }
+      const sv = (D.services || []).find(v => v.id === b.serviceId);
+      D.appts.push({ id: apptId, patientId: p.id, staffId: b.staffId, date: b.date, time: b.time, duration: +b.duration || 30, serviceId: b.serviceId || '', reason: sv ? sv.name : (b.reason || 'Consulta'), status: 'pendiente', notes: 'Reservada en línea' + (b.reason ? ': ' + b.reason : ''), reminders: {}, createdAt: todayStr(), online: true });
+      D.log.unshift({ id: newId(), at: new Date().toISOString(), user: 'Citas en línea', text: `Cita reservada en línea: ${b.name}, ${b.date} ${b.time}` });
+      n++;
+    }
+    done.push(d);
+  }
+  if (n) { window.C360_onSave(D); scheduleRender(); window.C360.toast(n === 1 ? 'Nueva cita reservada en línea' : n + ' citas reservadas en línea'); }
+  await publishNow(D);   // primero se publica el horario ocupado, luego se libera el candado
+  for (const d of done) {
+    try { await updateDoc(d.ref, { status: 'procesada' }); if (d.data().slotId) await deleteDoc(doc(db, 'public', cid, 'slots', d.data().slotId)); }
+    catch (e) { console.warn('booking', e); }
+  }
+}
+function watchBookings() {
+  unsubs.push(onSnapshot(query(collection(db, 'public', cid, 'bookings'), where('status', '==', 'nueva')),
+    s => { if (!s.empty) processBookings(s.docs); }, e => console.warn('bookings', e)));
+}
+window.C360_bookingLink = () => cid ? new URL('reservar.html?c=' + cid, location.href).href : '';
+
 /* ---------- sincronización en tiempo real ---------- */
 function emptyDB() { const D = { clinic: {}, roles: {}, templates: {}, odo: {}, currentUser: '' }; for (const k of ARR) D[k] = []; return D; }
 const live = () => booted ? window.C360.getDB() : staging;
@@ -306,7 +368,7 @@ function scheduleRender() {
   renderTimer = setTimeout(() => {
     const busy = $('#modal').innerHTML || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('main'));
     if (busy) { scheduleRender(); return; }
-    ensureSelf(window.C360.getDB()); window.C360.render(); refreshStatus();
+    ensureSelf(window.C360.getDB()); window.C360.render(); refreshStatus(); schedulePublish();
   }, busy0() ? 1500 : 250);
 }
 const busy0 = () => !!$('#modal').innerHTML;
@@ -333,6 +395,7 @@ function boot() {
   ensureSelf(D);
   window.C360.setDB(D); booted = true; staging = null;
   closeScreen(); window.C360.start(); refreshStatus();
+  watchBookings(); setTimeout(() => publishNow(), 1500);
 }
 
 /* ---------- flujo de acceso ---------- */

@@ -1,6 +1,7 @@
 rules_version = '2';
 // CLINIC 360 — reglas de seguridad de Firestore
 // - Cada clínica es un espacio aislado: solo sus miembros leen y escriben sus datos.
+// - Citas en línea: la página pública solo lee disponibilidad y crea reservas; no puede leer datos de pacientes.
 // - Se entra a una clínica creándola (dueño = Administrador) o con una invitación por correo.
 // - El Administrador crea las cuentas de su personal (Recepción, Técnico, etc.).
 // - Expedientes, odontogramas y planes: Administrador, Profesional o quien el Administrador autorice (clinical = true).
@@ -28,6 +29,38 @@ service cloud.firestore {
       allow read: if signedIn() && (myEmail() == email || isAdmin(resource.data.clinicId));
       allow create: if signedIn() && isAdmin(request.resource.data.clinicId);
       allow delete: if signedIn() && (myEmail() == email || isAdmin(resource.data.clinicId));
+    }
+
+    // ---------- Citas en línea (página pública de reservas) ----------
+    // public/{cid}: horarios, servicios y bloques ocupados (sin datos de pacientes). Lectura pública.
+    function bookingOpen(cid) { return get(/databases/$(db)/documents/public/$(cid)).data.get('bookingEnabled', false) == true; }
+    function shortStr(v, mn, mx) { return v is string && v.size() >= mn && v.size() <= mx; }
+    match /public/{cid} {
+      allow read: if true;
+      allow write: if isMember(cid);
+
+      // Candado del horario: id = profesional_fecha_hora. Solo se crea si no existe (evita reservas dobles).
+      match /slots/{sid} {
+        allow read: if true;
+        allow create: if bookingOpen(cid)
+          && request.resource.data.keys().hasOnly(['staffId', 'date', 'time', 'duration', 'bookingId', 'at'])
+          && shortStr(request.resource.data.staffId, 1, 40) && shortStr(request.resource.data.date, 10, 10) && shortStr(request.resource.data.time, 5, 5)
+          && request.resource.data.duration is int && request.resource.data.duration > 0 && request.resource.data.duration <= 240
+          && sid == request.resource.data.staffId + '_' + request.resource.data.date + '_' + request.resource.data.time
+          && existsAfter(/databases/$(db)/documents/public/$(cid)/bookings/$(request.resource.data.bookingId));
+        allow delete: if isMember(cid);
+      }
+
+      // Datos del paciente que reserva: cualquiera puede crear, solo la clínica puede leer.
+      match /bookings/{bid} {
+        allow create: if bookingOpen(cid)
+          && request.resource.data.keys().hasOnly(['staffId', 'date', 'time', 'duration', 'serviceId', 'reason', 'name', 'phone', 'email', 'area', 'status', 'at', 'slotId'])
+          && request.resource.data.status == 'nueva'
+          && shortStr(request.resource.data.name, 2, 100) && shortStr(request.resource.data.phone, 8, 30)
+          && shortStr(request.resource.data.email, 0, 120) && shortStr(request.resource.data.reason, 0, 300)
+          && getAfter(/databases/$(db)/documents/public/$(cid)/slots/$(request.resource.data.slotId)).data.bookingId == bid;
+        allow read, update, delete: if isMember(cid);
+      }
     }
 
     match /clinics/{cid} {
