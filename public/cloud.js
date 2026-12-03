@@ -288,7 +288,7 @@ function publicDoc(D) {
   const modes = D.clinic.modes || ['dental', 'medical'];
   const tl = (area, k) => (((D.templates || {})[area] || {})[k] || {}).label || '';
   return {
-    name: D.clinic.name || '', phone: D.clinic.phone || '', whatsapp: D.clinic.whatsapp || '', address: D.clinic.address || '', modes,
+    name: D.clinic.name || '', logo: /^data:image\//.test(D.clinic.logo || '') ? D.clinic.logo : '', phone: D.clinic.phone || '', whatsapp: D.clinic.whatsapp || '', address: D.clinic.address || '', modes,
     bookingEnabled: bk.enabled !== false && !((D.clinic.offMods || []).includes('citas')),
     booking: { days, step: +bk.step || 30, notice: +bk.notice || 0, message: bk.message || '', hours: bk.hours || null },
     staff: (D.staff || []).filter(x => x.active !== false && (x.role === 'Médico' || x.role === 'Odontólogo') && modes.includes(x.area) && x.online !== false)

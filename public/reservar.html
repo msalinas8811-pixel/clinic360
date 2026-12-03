@@ -28,6 +28,8 @@ button,input,textarea{font:inherit;color:inherit}
 <style>
 .hd{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:28px max(5vw,18px) 64px}
 .hd .in{max-width:720px;margin:0 auto}
+.idrow{display:flex;align-items:center;gap:14px}
+#cLogo img{width:64px;height:64px;object-fit:contain;border-radius:16px;background:#fff;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,.15);display:block}
 .hd small{opacity:.85;font-weight:600;letter-spacing:.01em}
 .hd h1{font-size:clamp(26px,5vw,36px);font-weight:800;margin:4px 0 6px}
 .hd p{margin:0;opacity:.92;font-size:15px}
@@ -87,7 +89,7 @@ body.settled .card{animation:none}
 .ft{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 20px}
 .empty{padding:16px;text-align:center;color:var(--mut);background:var(--soft);border-radius:12px}
 </style>
-<header class="hd"><div class="in"><small>Citas en línea</small><h1 id="cName">Reservar cita</h1><p id="cInfo">Cargando horarios disponibles…</p></div></header>
+<header class="hd"><div class="in"><div class="idrow"><span id="cLogo"></span><div><small>Citas en línea</small><h1 id="cName">Reservar cita</h1></div></div><p id="cInfo">Cargando horarios disponibles…</p></div></header>
 <main class="wrap" id="app"><div class="card"><p class="mut" style="margin:0">Cargando…</p></div></main>
 <div class="bar" id="bar" hidden></div>
 <p class="ft">Reservas con CLINIC 360 · Sus datos solo los ve la clínica.</p>
@@ -177,6 +179,9 @@ function render() {
   if (!loaded.pub) return;
   if (!pub) return fatal('Esta clínica todavía no tiene activadas las citas en línea.');
   $('#cName').textContent = pub.name || 'Reservar cita';
+  const lg = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/.test(pub.logo || '') ? pub.logo : '';
+  $('#cLogo').innerHTML = lg ? `<img src="${lg}" alt="Logo de ${esc(pub.name || '')}">` : '';
+  if (lg) { const fi = document.querySelector('link[rel=icon]'); if (fi) fi.href = lg; }
   document.title = 'Reservar cita · ' + (pub.name || 'CLINIC 360');
   $('#cInfo').innerHTML = [pub.address, pub.phone ? 'Tel. ' + pub.phone : ''].filter(Boolean).map(esc).join(' · ') || 'Reserve en menos de un minuto.';
   const hs = hoursSummary(); if (hs) $('#cInfo').innerHTML += `<br><span style="opacity:.85">Horario de citas: ${esc(hs)}</span>`;
@@ -226,7 +231,7 @@ function renderDone() {
   const wa = pub.whatsapp ? 'https://wa.me/' + String(pub.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(`Hola, acabo de reservar una cita en línea para el ${fLong(d.date)} a las ${h12(d.time)} (${d.svc}). Mi nombre es ${d.name}.`) : '';
   $('#app').innerHTML = `<section class="card"><div class="st"><b>✓</b><h2>¡Cita reservada!</h2></div>
    <p style="margin:0">Gracias, ${esc(d.name.split(' ')[0])}. La clínica le confirmará por WhatsApp o llamada.</p>
-   <div class="ticket"><div class="mut sm">${esc(d.svc)}</div><div class="t">${h12(d.time)}</div><div style="font-weight:700">${cap(fLong(d.date))}</div><div class="mut sm">${esc(st.name || '')}</div><div class="mut sm" style="margin-top:8px">${esc(pub.name || '')}${pub.address ? ' · ' + esc(pub.address) : ''}</div></div>
+   <div class="ticket">${/^data:image\//.test(pub.logo || '') ? `<img src="${pub.logo}" alt="" style="width:44px;height:44px;object-fit:contain;float:right">` : ''}<div class="mut sm">${esc(d.svc)}</div><div class="t">${h12(d.time)}</div><div style="font-weight:700">${cap(fLong(d.date))}</div><div class="mut sm">${esc(st.name || '')}</div><div class="mut sm" style="margin-top:8px">${esc(pub.name || '')}${pub.address ? ' · ' + esc(pub.address) : ''}</div></div>
    ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener">Avisar a la clínica por WhatsApp</a><div style="height:8px"></div>` : ''}
    <button class="btn gh" id="again">Reservar otra cita</button>
    <p class="mut sm" style="margin-bottom:0">Si no puede asistir, avise con anticipación${pub.phone ? ' al ' + esc(pub.phone) : ''}.</p></section>`;
