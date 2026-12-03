@@ -125,11 +125,17 @@ function busyOf(st, date) {
           ...slots.filter(x => x.staffId === st.id && x.date === date).map(x => [t2m(x.time), t2m(x.time) + (+x.duration || 30)])];
 }
 function freeFor(st, date) {
-  if (!(st.days || []).includes(pd(date).getDay()) || blocked(st, date)) return [];
+  const dow = pd(date).getDay();
+  if (!(st.days || []).includes(dow) || blocked(st, date)) return [];
+  const H = (pub.booking.hours || {})[dow];
+  if (pub.booking.hours && (!H || !H.on)) return [];
+  const open = H ? Math.max(t2m(st.start), t2m(H.from)) : t2m(st.start), close = H ? Math.min(t2m(st.end), t2m(H.to)) : t2m(st.end);
+  const pause = H && H.b1 && H.b2 ? [t2m(H.b1), t2m(H.b2)] : null;
   const d = dur(), step = +pub.booking.step || 30, busy = busyOf(st, date), out = [];
   const dayOff = Math.round((pd(date) - pd(today())) / 864e5), minAbs = nowMin() + (+pub.booking.notice || 0) * 60;
-  for (let m = t2m(st.start); m + d <= t2m(st.end); m += step) {
+  for (let m = open; m + d <= close; m += step) {
     if (dayOff * 1440 + m < minAbs) continue;
+    if (pause && m < pause[1] && pause[0] < m + d) continue;
     if (busy.some(([a, b]) => m < b && a < m + d)) continue;
     out.push(m);
   }
@@ -144,12 +150,21 @@ function timesFor(date) {
 const daysList = () => Array.from({ length: (+pub.booking.days || 30) + 1 }, (_, i) => addDays(today(), i));
 
 /* ---------- interfaz ---------- */
+function closedDay(d) { const H = pub.booking.hours, dow = pd(d).getDay(); return (H && !(H[dow] || {}).on) || !staffList().some(x => (x.days || []).includes(dow)) || (pub.blocks || []).some(b => !b.staffId && d >= b.from && d <= b.to); }
+function hoursSummary() {
+  const H = pub.booking.hours; if (!H) return '';
+  const ab = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], order = [1, 2, 3, 4, 5, 6, 0], groups = [];
+  const key = d => { const h = H[d]; return h && h.on ? `${h12(h.from)}–${h12(h.to)}` : ''; };
+  for (const d of order) { const k = key(d); if (!k) continue; const g = groups[groups.length - 1]; if (g && g.k === k && order.indexOf(d) === order.indexOf(g.last) + 1) { g.last = d; } else groups.push({ k, first: d, last: d }); }
+  return groups.map(g => (g.first === g.last ? ab[g.first] : ab[g.first] + '–' + ab[g.last]) + ' ' + g.k).join(' · ');
+}
 function render() {
   if (!loaded.pub) return;
   if (!pub) return fatal('Esta clínica todavía no tiene activadas las citas en línea.');
   $('#cName').textContent = pub.name || 'Reservar cita';
   document.title = 'Reservar cita · ' + (pub.name || 'CLINIC 360');
   $('#cInfo').innerHTML = [pub.address, pub.phone ? 'Tel. ' + pub.phone : ''].filter(Boolean).map(esc).join(' · ') || 'Reserve en menos de un minuto.';
+  const hs = hoursSummary(); if (hs) $('#cInfo').innerHTML += `<br><span style="opacity:.85">Horario de citas: ${esc(hs)}</span>`;
   if (!pub.bookingEnabled) { $('#bar').hidden = true; return fatal(`En este momento la clínica no está recibiendo citas en línea.${pub.phone ? ' Llame al ' + pub.phone + '.' : ''}`); }
   if (S.done) return renderDone();
   const modes = (pub.modes || []).filter(m => (pub.services || []).some(v => v.area === m));
@@ -169,7 +184,7 @@ function render() {
   <section class="card ${ok2 ? '' : 'dim'}"><div class="st"><b>2</b><h2>Profesional</h2></div>
    <div class="chips"><button class="chip ${S.staffId === 'any' ? 'on' : ''}" data-staff="any">Cualquiera disponible<small>Más horarios</small></button>${staffList().map(x => `<button class="chip ${S.staffId === x.id ? 'on' : ''}" data-staff="${esc(x.id)}">${esc(x.name)}<small>${esc(x.spec || (x.area === 'dental' ? 'Odontología' : 'Medicina'))}</small></button>`).join('')}</div></section>
   <section class="card ${ok2 ? '' : 'dim'}"><div class="st"><b>3</b><h2>Día</h2></div>
-   <div class="days" id="days">${ok2 ? ds.map(d => { const n = timesFor(d).length, dt = pd(d); return `<button class="day ${S.date === d ? 'on' : ''}" data-date="${d}" ${n ? '' : 'disabled'} aria-label="${fLong(d)}, ${n} horarios"><div class="w">${d === today() ? 'hoy' : DIAS[dt.getDay()].slice(0, 3)}</div><div class="n">${dt.getDate()}</div><div class="m">${MES[dt.getMonth()].slice(0, 3)}</div><div class="c">${n ? n + ' libres' : 'lleno'}</div></button>`; }).join('') : ''}</div></section>
+   <div class="days" id="days">${ok2 ? ds.map(d => { const n = timesFor(d).length, dt = pd(d); return `<button class="day ${S.date === d ? 'on' : ''}" data-date="${d}" ${n ? '' : 'disabled'} aria-label="${fLong(d)}, ${n} horarios"><div class="w">${d === today() ? 'hoy' : DIAS[dt.getDay()].slice(0, 3)}</div><div class="n">${dt.getDate()}</div><div class="m">${MES[dt.getMonth()].slice(0, 3)}</div><div class="c">${n ? n + ' libres' : (closedDay(d) ? 'cerrado' : 'lleno')}</div></button>`; }).join('') : ''}</div></section>
   <section class="card ${ok3 ? '' : 'dim'}"><div class="st"><b>4</b><h2>Hora${S.date ? ' · ' + fLong(S.date) : ''}</h2></div>
    ${ok3 ? (times.length ? `<div class="times">${times.map(([m]) => `<button class="time ${S.time === m2t(m) ? 'on' : ''}" data-time="${m2t(m)}">${h12(m2t(m))}</button>`).join('')}</div>` : '<div class="empty">Ya no quedan horarios este día. Elija otro.</div>') : '<p class="mut sm" style="margin:0">Primero elija el día.</p>'}</section>
   <section class="card ${ok4 ? '' : 'dim'}" id="datos"><div class="st"><b>5</b><h2>Sus datos</h2></div>

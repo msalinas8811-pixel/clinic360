@@ -290,7 +290,7 @@ function publicDoc(D) {
   return {
     name: D.clinic.name || '', phone: D.clinic.phone || '', whatsapp: D.clinic.whatsapp || '', address: D.clinic.address || '', modes,
     bookingEnabled: bk.enabled !== false && !((D.clinic.offMods || []).includes('citas')),
-    booking: { days, step: +bk.step || 30, notice: +bk.notice || 0, message: bk.message || '' },
+    booking: { days, step: +bk.step || 30, notice: +bk.notice || 0, message: bk.message || '', hours: bk.hours || null },
     staff: (D.staff || []).filter(x => x.active !== false && (x.role === 'Médico' || x.role === 'Odontólogo') && modes.includes(x.area) && x.online !== false)
       .map(x => ({ id: x.id, name: x.name, area: x.area, spec: tl(x.area, x.specialty), days: x.days || [], start: x.start, end: x.end, color: x.color || '' })),
     services: (D.services || []).filter(v => modes.includes(v.area) && v.online !== false).map(v => ({ id: v.id, name: v.name, area: v.area, duration: +v.duration || 30, price: +v.price || 0 })),

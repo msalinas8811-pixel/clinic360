@@ -14,6 +14,7 @@ Gestión integral de consultorios **dentales y médicos** en una sola PWA: citas
 ## Citas en línea
 - Link público: `https://msalinas8811-pixel.github.io/clinic360/reservar.html?c=ID_DE_LA_CLINICA` (se copia desde **Portal del paciente** o **Configuración → Consultorio**).
 - El paciente elige servicio, profesional (o “cualquiera”), día y hora. Solo ve horarios libres, calculados en tiempo real con el horario laboral, la duración del servicio, los bloqueos y las citas ya agendadas.
+- **Días y horas hábiles:** en Configuración → Consultorio se define, por día, si se atiende, el horario y una pausa opcional (almuerzo). Solo se ofrecen horas dentro de ese horario y del horario de cada profesional. Cada profesional y cada servicio puede marcarse como disponible o no en línea.
 - La reserva entra sola a la agenda como **pendiente** (“Reservada en línea”) y, si el teléfono no existe, crea la ficha del paciente.
 - Un candado por horario (`public/{clínica}/slots/{profesional_fecha_hora}`) impide que dos personas reserven el mismo espacio.
 - La página pública no puede leer datos de pacientes: solo ve horarios ocupados sin nombres.
