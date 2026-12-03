@@ -8,7 +8,8 @@
 <meta name="description" content="Reserve su cita en línea: elija servicio, profesional, día y hora disponibles.">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: sereno y claro, como la recepción de una buena clínica.
    IDEA: la tarjeta de cita que el paciente se lleva a casa.
@@ -17,10 +18,10 @@
    LAYOUT: una sola columna, pasos numerados, resumen fijo abajo en el teléfono. */
 :root{color-scheme:light dark;--bg:light-dark(#e6f5f9,#061218);--card:light-dark(rgba(255,255,255,.6),rgba(16,32,40,.55));--solid:light-dark(#fff,#0f1f28);--ink:light-dark(#18232b,#e6edf1);--mut:light-dark(#5d6b75,#93a3ad);--bd:light-dark(rgba(8,51,68,.12),rgba(255,255,255,.1));--soft:light-dark(#f0f4f6,#1d262c);--acc:light-dark(#0891b2,#22d3ee);--acc2:light-dark(#06b6d4,#67e8f9);--acc-soft:light-dark(rgba(8,145,178,.12),rgba(34,211,238,.15));--red:light-dark(#c62828,#ff6b6b);--red-soft:light-dark(#fdecec,#3a1c1c)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(900px 520px at 0% 0%,light-dark(rgba(34,211,238,.35),rgba(34,211,238,.14)),transparent 60%),radial-gradient(800px 600px at 100% 100%,light-dark(rgba(45,212,191,.25),rgba(45,212,191,.08)),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:96px}
+body{margin:0;background:radial-gradient(900px 520px at 0% 0%,light-dark(rgba(34,211,238,.35),rgba(34,211,238,.14)),transparent 60%),radial-gradient(800px 600px at 100% 100%,light-dark(rgba(45,212,191,.25),rgba(45,212,191,.08)),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:96px}
 h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
 button,input,textarea{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;scroll-behavior:auto!important}.chip:active,.day:active,.time:active,.btn:active{transform:none!important}}
 </style>
 </head>
 <body>
@@ -71,6 +72,18 @@ textarea{min-height:70px;resize:vertical}
 .bar .btn{width:auto;padding:12px 22px}
 .ticket{border:2px dashed var(--acc);border-radius:16px;padding:18px;margin:14px 0}
 .ticket .t{font-size:clamp(26px,6vw,34px);font-weight:800;color:var(--acc)}
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+h1,h2,.st h2,.day .n,.ticket .t,.time{font-family:Manrope,Inter,system-ui,sans-serif;letter-spacing:-.015em}
+.chip,.day,.time,.btn{transition:transform 140ms var(--ease-out),background-color 160ms ease,border-color 160ms ease,color 160ms ease,box-shadow 160ms ease}
+.chip:active,.day:not(:disabled):active,.time:active,.btn:not(:disabled):active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.chip:hover,.time:hover,.day:not(:disabled):hover{border-color:var(--acc)}}
+.card{animation:rise 260ms var(--ease-out) both}.card:nth-of-type(2){animation-delay:40ms}.card:nth-of-type(3){animation-delay:80ms}.card:nth-of-type(4){animation-delay:120ms}.card:nth-of-type(5){animation-delay:160ms}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.ticket{animation:rise 320ms var(--ease-out) both}
+.card.dim{opacity:.45}
+body.settled .card{animation:none}
+.err{animation:rise 200ms var(--ease-out) both}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 .ft{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 20px}
 .empty{padding:16px;text-align:center;color:var(--mut);background:var(--soft);border-radius:12px}
 </style>
@@ -158,7 +171,9 @@ function hoursSummary() {
   for (const d of order) { const k = key(d); if (!k) continue; const g = groups[groups.length - 1]; if (g && g.k === k && order.indexOf(d) === order.indexOf(g.last) + 1) { g.last = d; } else groups.push({ k, first: d, last: d }); }
   return groups.map(g => (g.first === g.last ? ab[g.first] : ab[g.first] + '–' + ab[g.last]) + ' ' + g.k).join(' · ');
 }
+let firstPaint = true;
 function render() {
+  document.body.classList.toggle('settled', !firstPaint);
   if (!loaded.pub) return;
   if (!pub) return fatal('Esta clínica todavía no tiene activadas las citas en línea.');
   $('#cName').textContent = pub.name || 'Reservar cita';
@@ -176,25 +191,26 @@ function render() {
   const ok1 = !!S.serviceId, ok2 = ok1, ok3 = ok1 && !!S.date, ok4 = ok3 && !!S.time;
   const ds = daysList();
   $('#app').innerHTML = `
-  ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
+  ${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}
   ${pub.booking.message ? `<div class="card sm">${esc(pub.booking.message)}</div>` : ''}
   <section class="card"><div class="st"><b>1</b><h2>¿Qué necesita?</h2><span class="live" style="margin-left:auto"><i></i>En tiempo real</span></div>
-   ${modes.length > 1 ? `<div class="chips" style="margin-bottom:12px">${modes.map(m => `<button class="chip ${S.area === m ? 'on' : ''}" data-area="${m}">${m === 'dental' ? 'Odontología' : 'Medicina'}</button>`).join('')}</div>` : ''}
-   <div class="chips">${svcList().map(v => `<button class="chip ${S.serviceId === v.id ? 'on' : ''}" data-svc="${esc(v.id)}">${esc(v.name)}<small>${v.duration} min${v.price ? ' · ' + money(v.price) : ''}</small></button>`).join('') || '<div class="empty">No hay servicios disponibles en línea.</div>'}</div></section>
+   ${modes.length > 1 ? `<div class="chips" style="margin-bottom:12px">${modes.map(m => `<button class="chip ${S.area === m ? 'on' : ''}" aria-pressed="${S.area === m}" data-area="${m}">${m === 'dental' ? 'Odontología' : 'Medicina'}</button>`).join('')}</div>` : ''}
+   <div class="chips">${svcList().map(v => `<button class="chip ${S.serviceId === v.id ? 'on' : ''}" aria-pressed="${S.serviceId === v.id}" data-svc="${esc(v.id)}">${esc(v.name)}<small>${v.duration} min${v.price ? ' · ' + money(v.price) : ''}</small></button>`).join('') || '<div class="empty">No hay servicios disponibles en línea.</div>'}</div></section>
   <section class="card ${ok2 ? '' : 'dim'}"><div class="st"><b>2</b><h2>Profesional</h2></div>
-   <div class="chips"><button class="chip ${S.staffId === 'any' ? 'on' : ''}" data-staff="any">Cualquiera disponible<small>Más horarios</small></button>${staffList().map(x => `<button class="chip ${S.staffId === x.id ? 'on' : ''}" data-staff="${esc(x.id)}">${esc(x.name)}<small>${esc(x.spec || (x.area === 'dental' ? 'Odontología' : 'Medicina'))}</small></button>`).join('')}</div></section>
+   <div class="chips"><button class="chip ${S.staffId === 'any' ? 'on' : ''}" aria-pressed="${S.staffId === 'any'}" data-staff="any">Cualquiera disponible<small>Más horarios</small></button>${staffList().map(x => `<button class="chip ${S.staffId === x.id ? 'on' : ''}" aria-pressed="${S.staffId === x.id}" data-staff="${esc(x.id)}">${esc(x.name)}<small>${esc(x.spec || (x.area === 'dental' ? 'Odontología' : 'Medicina'))}</small></button>`).join('')}</div></section>
   <section class="card ${ok2 ? '' : 'dim'}"><div class="st"><b>3</b><h2>Día</h2></div>
-   <div class="days" id="days">${ok2 ? ds.map(d => { const n = timesFor(d).length, dt = pd(d); return `<button class="day ${S.date === d ? 'on' : ''}" data-date="${d}" ${n ? '' : 'disabled'} aria-label="${fLong(d)}, ${n} horarios"><div class="w">${d === today() ? 'hoy' : DIAS[dt.getDay()].slice(0, 3)}</div><div class="n">${dt.getDate()}</div><div class="m">${MES[dt.getMonth()].slice(0, 3)}</div><div class="c">${n ? n + ' libres' : (closedDay(d) ? 'cerrado' : 'lleno')}</div></button>`; }).join('') : ''}</div></section>
+   <div class="days" id="days">${ok2 ? ds.map(d => { const n = timesFor(d).length, dt = pd(d); return `<button class="day ${S.date === d ? 'on' : ''}" aria-pressed="${S.date === d}" data-date="${d}" ${n ? '' : 'disabled'} aria-label="${fLong(d)}, ${n} horarios"><div class="w">${d === today() ? 'hoy' : DIAS[dt.getDay()].slice(0, 3)}</div><div class="n">${dt.getDate()}</div><div class="m">${MES[dt.getMonth()].slice(0, 3)}</div><div class="c">${n ? n + ' libres' : (closedDay(d) ? 'cerrado' : 'lleno')}</div></button>`; }).join('') : ''}</div></section>
   <section class="card ${ok3 ? '' : 'dim'}"><div class="st"><b>4</b><h2>Hora${S.date ? ' · ' + fLong(S.date) : ''}</h2></div>
-   ${ok3 ? (times.length ? `<div class="times">${times.map(([m]) => `<button class="time ${S.time === m2t(m) ? 'on' : ''}" data-time="${m2t(m)}">${h12(m2t(m))}</button>`).join('')}</div>` : '<div class="empty">Ya no quedan horarios este día. Elija otro.</div>') : '<p class="mut sm" style="margin:0">Primero elija el día.</p>'}</section>
+   ${ok3 ? (times.length ? `<div class="times">${times.map(([m]) => `<button class="time ${S.time === m2t(m) ? 'on' : ''}" aria-pressed="${S.time === m2t(m)}" data-time="${m2t(m)}">${h12(m2t(m))}</button>`).join('')}</div>` : '<div class="empty">Ya no quedan horarios este día. Elija otro.</div>') : '<p class="mut sm" style="margin:0">Primero elija el día.</p>'}</section>
   <section class="card ${ok4 ? '' : 'dim'}" id="datos"><div class="st"><b>5</b><h2>Sus datos</h2></div>
    <form id="f" novalidate>
-    <label>Nombre completo<input name="name" autocomplete="name" required maxlength="100"></label>
-    <label>Teléfono / WhatsApp<input name="phone" inputmode="tel" autocomplete="tel" required placeholder="7000-0000" maxlength="30"></label>
+    <label>Nombre completo <span aria-hidden="true" style="color:var(--red)">*</span><input name="name" aria-required="true" autocomplete="name" required maxlength="100"></label>
+    <label>Teléfono / WhatsApp <span aria-hidden="true" style="color:var(--red)">*</span><input name="phone" aria-required="true" inputmode="tel" autocomplete="tel" required placeholder="7000-0000" maxlength="30"></label>
     <label>Correo (opcional)<input name="email" type="email" autocomplete="email" maxlength="120"></label>
     <label>Motivo o comentario (opcional)<textarea name="reason" maxlength="300" placeholder="Ej. dolor en una muela desde hace 3 días"></textarea></label>
     <button class="btn" type="submit" ${ok4 && !S.sending ? '' : 'disabled'}>${S.sending ? 'Reservando…' : 'Confirmar cita'}</button>
    </form></section>`;
+  if (firstPaint) setTimeout(() => { firstPaint = false; }, 50);
   const f = $('#f'); if (f && renderDraft) { for (const k in renderDraft) if (f[k]) f[k].value = renderDraft[k]; }
   const bar = $('#bar');
   if (ok4) { bar.hidden = false; bar.innerHTML = `<div class="in"><div class="s"><b>${esc(svc().name)}</b><br>${fLong(S.date)} · ${h12(S.time)}</div><a class="btn" href="#datos">Continuar</a></div>`; }

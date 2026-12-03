@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>window.C360_CLOUD=true</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: clínico, sereno, preciso — software que un consultorio usa 10 horas al día.
    IDEA: la agenda y la ficha clínica de papel, ordenadas en un solo escritorio.
@@ -28,10 +29,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 body.medical{--acc:light-dark(#1f56c6,#7aa5ff);--acc-soft:light-dark(#e6eeff,#172540)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 h1,h2,h3,h4{margin:0;line-height:1.15;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body class="dental">
@@ -59,15 +60,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 main{padding:20px max(2vw,16px) 60px;max-width:1400px}
 @media(max-width:900px){.app{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;z-index:50;width:260px;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.25)}.side.open{transform:none}.ham{display:grid;place-items:center}}
 </style>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div class="scrim" id="scrim" data-act="drawerOff" aria-hidden="true"></div>
 <div class="app">
-<aside class="side" id="side">
+<aside class="side" id="side" aria-label="Módulos">
 <div class="brand"><div class="mk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><b>CLINIC 360</b><span id="brandSub">Dental</span></div></div>
 <nav class="nav" id="nav"></nav>
 <div class="foot" id="sideFoot"></div>
 </aside>
 <div>
 <header class="top" id="top"></header>
-<main id="main"><p style="color:var(--mut)">Cargando CLINIC 360…</p></main>
+<main id="main" tabindex="-1"><p style="color:var(--mut)">Cargando CLINIC 360…</p></main>
 </div>
 </div>
 
@@ -266,8 +269,65 @@ th,td{border-bottom-color:var(--line)}tr.clk:hover td{background:light-dark(rgba
 #toast{background:light-dark(rgba(8,40,52,.92),rgba(230,250,255,.92));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 @media (prefers-reduced-transparency:reduce){.card,.side,.top,.mbox{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
+<style>
+/* ===== Pulido: tipografía, interacción y movimiento =====
+   Tipos: Manrope (títulos y cifras) + Inter (texto). Movimiento: solo transform/opacity, curvas ease-out fuertes,
+   menos de 300 ms, salidas más rápidas que entradas, sin animar acciones repetitivas. Objetivos táctiles de 44 px. */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--t-press:140ms;--t-fast:160ms;--t-mod:220ms;
+--fs-xs:12px;--fs-sm:13px;--fs-md:15px;--fs-lg:18px;--fs-xl:24px;--fs-2xl:30px;--display:Manrope,Inter,system-ui,sans-serif}
+h1,h2,h3,.brand b,.mh h3,.card h3,.kpi .v,.time,.ph-top h3{font-family:var(--display);letter-spacing:-.015em}
+.top h1{font-size:var(--fs-xl);font-weight:800}
+.card h3{font-size:16px;font-weight:700}
+.kpi .l{font-size:var(--fs-sm);font-weight:500;letter-spacing:.005em}
+.kpi .v{font-size:clamp(24px,2.5vw,var(--fs-2xl));font-weight:800}
+.kpi .s{font-size:var(--fs-sm)}
+.brand b{font-size:18px;font-weight:800}
+th{font-size:var(--fs-xs);font-weight:600;text-transform:none;letter-spacing:.01em}
+td{font-size:14px}
+.tag{font-weight:600;letter-spacing:.005em}
+label.f{font-size:var(--fs-sm);font-weight:500}
+.sec-t{font-family:Inter,sans-serif;font-size:var(--fs-xs);font-weight:600;letter-spacing:.02em;color:var(--mut)}
+.num,.time,.kpi .v,td.num{font-variant-numeric:tabular-nums}
+/* Saltar al contenido (teclado) */
+.skip{position:fixed;left:12px;top:-60px;z-index:400;background:var(--solid);color:var(--acc);padding:10px 14px;border-radius:10px;font-weight:600;box-shadow:var(--glass-sh);transition:top var(--t-fast) var(--ease-out)}
+.skip:focus{top:12px}
+main:focus{outline:none}
+/* Objetivos táctiles y presión */
+.nav a{min-height:44px}
+.seg button{min-height:38px}
+.tabs button{min-height:44px}
+.btn{transition:transform var(--t-press) var(--ease-out),box-shadow var(--t-fast) ease,background-color var(--t-fast) ease,filter var(--t-fast) ease}
+.btn:active,.chip:active,.tools button:active,.seg button:active,.nav a:active,.x:active{transform:scale(.97)}
+.nav a,.seg button,.tools button,.x,tr.clk td{transition:transform var(--t-press) var(--ease-out),background-color var(--t-fast) ease,color var(--t-fast) ease}
+@media (pointer:coarse){.btn.sm{min-height:40px;padding:6px 12px}.btn.link{min-height:40px}.x{width:44px;height:44px}input[type=checkbox],input[type=radio]{width:22px;height:22px}}
+@media (hover:hover) and (pointer:fine){.btn:hover{filter:brightness(1.05)}.card.lift:hover{transform:translateY(-2px)}}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+/* Ventanas: entran con escala sutil (nunca desde 0), salen más rápido */
+.mbg{animation:fadeIn var(--t-fast) ease-out both}
+.mbox{animation:popIn var(--t-mod) var(--ease-out) both}
+.mbg.out{animation:fadeOut 120ms ease-in both}.mbg.out .mbox{animation:popOut 120ms ease-in both}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+@keyframes popOut{to{opacity:0;transform:scale(.98)}}
+/* Aviso inferior: entra desde abajo */
+#toast{transform:translate(-50%,12px);transition:opacity var(--t-fast) ease,transform var(--t-mod) var(--ease-out);border-radius:12px;box-shadow:var(--glass-sh)}
+#toast.on{transform:translate(-50%,0)}
+/* Cambio de módulo: fundido corto (no en cada actualización) */
+main.enter{animation:viewIn 200ms var(--ease-out) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(4px)}}
+/* Menú lateral en teléfono: cajón con curva tipo iOS + fondo para cerrarlo */
+.scrim{position:fixed;inset:0;z-index:45;background:rgba(4,30,40,.28);opacity:0;pointer-events:none;transition:opacity var(--t-mod) ease;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.scrim.on{opacity:1;pointer-events:auto}
+@media(max-width:900px){.side{transition:transform 280ms var(--ease-drawer);height:100dvh}}
+.side{height:100dvh}
+.top{padding-top:max(12px,env(safe-area-inset-top))}
+@media (prefers-reduced-motion:reduce){.mbox,.mbg.out .mbox{animation-name:fadeIn}main.enter{animation-name:fadeIn}#toast,#toast.on{transform:translate(-50%,0)}.btn:active,.chip:active,.nav a:active{transform:none}}
+/* Estados vacíos más claros */
+.empty{padding:32px 20px;line-height:1.5}
+</style>
 <div id="modal"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="printArea"></div>
 <input type="file" id="fileIn" hidden>
 
@@ -312,7 +372,7 @@ documentos:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 
 reportes:'<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/>',
 portal:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
 configuracion:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'};
-const icon=(k,sz=18)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[k]||''}</svg>`;
+const icon=(k,sz=18)=>`<svg aria-hidden="true" focusable="false" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[k]||''}</svg>`;
 
 const MODS=[['panel','Panel principal','Dashboard'],['citas','Gestión de citas','Appointments'],['pacientes','Pacientes','Patients'],['expediente','Expediente clínico','Clinical records'],['recordatorios','Recordatorios','Reminders'],['caja','Caja y facturación','Billing'],['personal','Personal','Staff'],['inventario','Inventario','Inventory'],['documentos','Documentos y recetas','Documents'],['reportes','Reportes','Reports'],['portal','Portal del paciente','Patient portal'],['configuracion','Configuración','Settings']];
 const modName=k=>{const m=MODS.find(x=>x[0]===k);return m?(DB.clinic.lang==='en'?m[2]:m[1]):k};
@@ -434,14 +494,14 @@ const waLink=(phone,text)=>'https://wa.me/'+(String(phone||'').replace(/\D/g,'')
 const S={view:'panel',cal:{mode:'week',date:today(),staff:'all'},citasTab:'cal',pid:null,ptab:'datos',cajaTab:'cobros',cajaFilter:'pendientes',psearch:'',odoTool:'caries',odoKids:false,docType:'receta',repPeriod:'90',portalPid:null,invTab:'items',cfgTab:'consultorio',expSearch:'',recTab:'citas'};
 
 /* ================= Modal, aviso, confirmación ================= */
-let modalSave=null;
-function modal(title,body,opt={}){
- $('#modal').innerHTML=`<div class="mbg" id="mbg"><div class="mbox ${opt.wide?'wide':''}" role="dialog" aria-modal="true"><div class="mh"><h3>${title}</h3><button type="button" class="x" data-close aria-label="Cerrar">×</button></div><form class="mb" id="mform" novalidate><div id="merr"></div>${body}<div class="mf">${opt.extra||''}<button type="button" class="btn ghost" data-close>${opt.onSave?'Cancelar':'Cerrar'}</button>${opt.onSave?`<button class="btn" type="submit">${opt.saveText||'Guardar'}</button>`:''}</div></form></div></div>`;
+let modalSave=null,modalReturn=null;
+function modal(title,body,opt={}){if(!$('#modal').innerHTML||$('#mbg.out'))modalReturn=document.activeElement;
+ $('#modal').innerHTML=`<div class="mbg" id="mbg"><div class="mbox ${opt.wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="mh"><h3 id="mTitle">${title}</h3><button type="button" class="x" data-close aria-label="Cerrar">×</button></div><form class="mb" id="mform" novalidate><div id="merr" role="alert" aria-live="assertive"></div>${body}<div class="mf">${opt.extra||''}<button type="button" class="btn ghost" data-close>${opt.onSave?'Cancelar':'Cerrar'}</button>${opt.onSave?`<button class="btn" type="submit">${opt.saveText||'Guardar'}</button>`:''}</div></form></div></div>`;
  modalSave=opt.onSave||null;
  const f=$('#mform');f.onsubmit=e=>{e.preventDefault();if(!modalSave)return;const fd=new FormData(f);const o=Object.fromEntries(fd);const r=modalSave(o,fd,f);if(r===false)return;if(typeof r==='string'){$('#merr').innerHTML=r;$('#mbg').scrollTop=0;return}closeModal();save();render()};
  const first=f.querySelector('input:not([type=hidden]),select,textarea');if(first&&!opt.nofocus)setTimeout(()=>first.focus(),30);
 }
-function closeModal(){$('#modal').innerHTML='';modalSave=null}
+function closeModal(){const bg=$('#mbg');modalSave=null;if(!bg){$('#modal').innerHTML='';return}bg.classList.add('out');setTimeout(()=>{if(bg.isConnected)$('#modal').innerHTML=''},120);const r=modalReturn;modalReturn=null;if(r&&r.isConnected&&r.focus)try{r.focus({preventScroll:true})}catch(e){}}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 function ask(text,fn,btn='Confirmar'){modal('Confirmar',`<p style="margin:0">${text}</p>`,{onSave:()=>{fn()},saveText:btn,nofocus:true})}
 
@@ -477,18 +537,19 @@ async function exportPDF(doc,filename){
 function tryPrint(html){$('#printArea').innerHTML=`<div class="paper" style="max-height:none;border:0">${html}</div>`;try{window.print()}catch(e){}}
 
 /* ================= Navegación ================= */
-function go(v,params={}){if(!can(v)){toast('Tu rol no tiene acceso a '+modName(v));return}Object.assign(S,params);S.view=v;if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}$('#side').classList.remove('open');render();window.scrollTo(0,0)}
+function go(v,params={}){if(!can(v)){toast('Tu rol no tiene acceso a '+modName(v));return}Object.assign(S,params);S.view=v;if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}setDrawer(false);render();window.scrollTo(0,0);const m=$('#main');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');try{m.focus({preventScroll:true})}catch(e){}}
+function setDrawer(on){$('#side').classList.toggle('open',on);const sc=$('#scrim');if(sc)sc.classList.toggle('on',on);const h=document.querySelector('.ham');if(h)h.setAttribute('aria-expanded',on?'true':'false')}
 function alertsCount(){return getAlerts().filter(a=>a.c!=='b').length}
 function renderNav(){
  const pend=DB.requests.filter(r=>r.status==='pendiente').length;
- $('#nav').innerHTML=MODS.filter(m=>can(m[0])).map((m,i)=>`<a href="#${m[0]}" data-go="${m[0]}" class="${S.view===m[0]?'on':''}"><span class="n">${pad(MODS.indexOf(m)+1)}</span>${icon(m[0])}<span>${esc(modName(m[0]))}</span>${m[0]==='citas'&&pend?`<span class="cnt">${pend}</span>`:''}${m[0]==='panel'&&alertsCount()?`<span class="cnt">${alertsCount()}</span>`:''}</a>`).join('');
+ $('#nav').innerHTML=MODS.filter(m=>can(m[0])).map((m,i)=>`<a href="#${m[0]}" data-go="${m[0]}" class="${S.view===m[0]?'on':''}" ${S.view===m[0]?'aria-current="page"':''}><span class="n">${pad(MODS.indexOf(m)+1)}</span>${icon(m[0])}<span>${esc(modName(m[0]))}</span>${m[0]==='citas'&&pend?`<span class="cnt">${pend}</span>`:''}${m[0]==='panel'&&alertsCount()?`<span class="cnt">${alertsCount()}</span>`:''}</a>`).join('');
  $('#brandSub').textContent=MODE()==='dental'?'CLINIC 360 Dental':'CLINIC 360 Medical';
- $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 1.7</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
+ $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 1.8</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
 }
 function renderTop(){
  const u=curUser();
- $('#top').innerHTML=`<button class="ham" data-act="ham" aria-label="Menú">${icon('panel')}</button><h1>${esc(modName(S.view))}</h1>
- ${DB.clinic.modes.length>1?`<div class="seg" role="tablist" aria-label="Modalidad">${DB.clinic.modes.map(m=>`<button data-mode="${m}" class="${MODE()===m?'on':''}">${m==='dental'?'Dental':'Médica'}</button>`).join('')}</div>`:''}
+ $('#top').innerHTML=`<button class="ham" data-act="ham" aria-label="Abrir menú" aria-controls="side" aria-expanded="false">${icon('panel')}</button><h1>${esc(modName(S.view))}</h1>
+ ${DB.clinic.modes.length>1?`<div class="seg" role="tablist" aria-label="Modalidad">${DB.clinic.modes.map(m=>`<button data-mode="${m}" class="${MODE()===m?'on':''}" aria-pressed="${MODE()===m}">${m==='dental'?'Dental':'Médica'}</button>`).join('')}</div>`:''}
  ${window.C360_CLOUD?`<span class="sm" style="text-align:right;line-height:1.25"><b>${esc(u.name)}</b><br><span class="mut">${esc(u.role)}</span></span><button class="btn ghost sm" data-act="logout">Salir</button>`:`<select id="userSel" style="width:auto;min-height:38px;font-size:14px" aria-label="Usuario activo">${DB.users.map(x=>`<option value="${x.id}" ${x.id===u.id?'selected':''}>${esc(x.name)} · ${esc(x.role)}</option>`).join('')}</select>`}
  ${DB.clinic.pin?`<button class="btn ghost sm" data-act="lock">Bloquear</button>`:''}`;
 }
@@ -990,7 +1051,8 @@ document.addEventListener('click',e=>{
  const m=e.target.closest('[data-mode]');if(m){DB.clinic.mode=m.dataset.mode;S.cal.staff='all';save();render();return}
  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
  const H={
- ham:()=>$('#side').classList.toggle('open'),
+ ham:()=>setDrawer(!$('#side').classList.contains('open')),
+ drawerOff:()=>setDrawer(false),
  logout:()=>{if(window.C360_logout)window.C360_logout()},
  lock:()=>showLock(),
  tab:()=>{S[d.k]=d.v;render()},
@@ -1136,6 +1198,7 @@ function showLock(){const d=document.createElement('div');d.className='lock';d.i
 /* ================= Inicio ================= */
 function fromHash(){const h=location.hash.slice(1);if(MODS.some(m=>m[0]===h)&&h!==S.view){S.view=h;if(h!=='pacientes')S.pid=null;render()}}
 window.addEventListener('hashchange',fromHash);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#modal').innerHTML&&!$('#mbg.out')){closeModal();return}if($('#side').classList.contains('open'))setDrawer(false)});
 function start(){const h0=location.hash.slice(1);if(MODS.some(m=>m[0]===h0))S.view=h0;render();if(DB.clinic.pin)showLock()}
 window.C360={getDB:()=>DB,setDB:d=>{DB=d;if(!DB.templates)DB.templates=JSON.parse(JSON.stringify(DEF_TEMPLATES));if(DB.clinic&&!DB.clinic.booking)DB.clinic.booking={enabled:true,days:30,step:30,notice:2,message:''};if(DB.clinic&&!DB.clinic.booking.hours)DB.clinic.booking.hours=JSON.parse(JSON.stringify(DEF_HOURS));if(DB.roles&&!DB.roles['Técnico'])DB.roles['Técnico']=['panel','citas','pacientes','inventario','documentos']},render,start,seed:()=>{seedN=11;return seed()},toast};
 if(!window.C360_CLOUD)start();else $('#main').innerHTML='<p style="color:var(--mut)">Conectando con la nube…</p>';
