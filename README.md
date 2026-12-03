@@ -12,7 +12,7 @@ Gestión integral de consultorios **dentales y médicos** en una sola PWA: citas
 
 ## Seguridad (`firestore.rules`)
 - Cada clínica es un espacio aislado: solo sus miembros leen o escriben sus datos.
-- Solo Administrador y Profesional **pueden leer** expedientes, odontogramas ni planes de tratamiento (lo bloquea el servidor, no solo la pantalla); Recepción, Técnico y Asistente no tienen acceso.
+- Solo Administrador y Profesional **pueden leer** expedientes, odontogramas y planes de tratamiento (lo bloquea el servidor, no solo la pantalla); Recepción, Técnico y Asistente no tienen acceso.
 - Solo el Administrador cambia roles y miembros.
 - Todo cambio queda en el registro de actividad.
 
