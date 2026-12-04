@@ -284,7 +284,11 @@ body{background:var(--page-bg);background-attachment:fixed;font-family:Poppins,I
 input,select,textarea{background:light-dark(rgba(255,255,255,.9),rgba(10,6,20,.6));border-color:light-dark(#E7DDFB,rgba(255,255,255,.1));border-radius:12px;font-family:inherit}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft);outline:none}
 th,td{border-bottom-color:var(--line)}th{color:var(--mut)}tr.clk:hover td{background:light-dark(rgba(240,229,255,.55),rgba(255,255,255,.04))}
-.tabs{border-bottom-color:var(--line)}.tabs button{font-weight:500}.tabs button.on{font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:0;overflow:visible;margin-bottom:18px}
+.tabs button{border:1px solid light-dark(#E7DDFB,rgba(255,255,255,.1));border-radius:12px;background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.05));padding:9px 16px;min-height:42px;font-weight:500;color:var(--mut);white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tabs button:hover{color:var(--ink);border-color:light-dark(#D7C4FA,rgba(255,255,255,.2))}
+.tabs button.on{background:var(--p-lila);color:var(--acc);border-color:var(--acc);font-weight:600;box-shadow:0 4px 12px rgba(106,0,244,.12)}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tabs button{white-space:normal;line-height:1.25;padding:10px 12px;min-height:46px;text-align:center}}
 .list>div{border-bottom-color:var(--line)}hr{border-top-color:var(--line)}
 /* Etiquetas pastel */
 .tag{border-radius:999px;padding:3px 10px;font-weight:500}
@@ -672,7 +676,7 @@ function renderNav(){
  const pend=DB.requests.filter(r=>r.status==='pendiente').length;
  $('#nav').innerHTML=MODS.filter(m=>can(m[0])).map((m,i)=>`<a href="#${m[0]}" data-go="${m[0]}" class="${S.view===m[0]?'on':''}" ${S.view===m[0]?'aria-current="page"':''}><span class="n">${pad(MODS.indexOf(m)+1)}</span>${icon(m[0]==='expediente'?(MODE()==='dental'?'tooth':'steth'):m[0])}<span>${esc(modName(m[0]))}</span>${m[0]==='citas'&&pend?`<span class="cnt">${pend}</span>`:''}${m[0]==='panel'&&alertsCount()?`<span class="cnt">${alertsCount()}</span>`:''}</a>`).join('');
  $('#brand').innerHTML=`${logoHTML(44)}<div><b title="${esc(DB.clinic.name)}">${esc(DB.clinic.name||'CLINIC 360')}</b><span>CLINIC 360 · ${MODE()==='dental'?'Dental':'Médica'}</span></div>`;setFavicon();document.title=(DB.clinic.name?DB.clinic.name+' · ':'')+'CLINIC 360';
- $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 2.1</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
+ $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 2.2</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
 }
 function renderTop(){
  const u=curUser();
