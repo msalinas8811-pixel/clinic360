@@ -324,6 +324,14 @@ th,td{border-bottom-color:var(--line)}th{color:var(--mut)}tr.clk:hover td{backgr
 .app{grid-template-columns:252px minmax(0,1fr)}
 @media(max-width:900px){.app{grid-template-columns:1fr}}
 .qt{min-height:128px}
+/* Panel de consulta */
+.cgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start;padding-bottom:90px}
+.cside{position:sticky;top:96px;max-height:calc(100dvh - 120px);overflow-y:auto}
+.cwork{display:grid;gap:16px}
+.cbar{position:fixed;left:252px;right:0;bottom:0;z-index:30;padding:12px max(2vw,16px) calc(12px + env(safe-area-inset-bottom));background:light-dark(rgba(255,255,255,.72),rgba(26,16,48,.78));border-top:1px solid var(--bd);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.cbar .in{display:flex;align-items:center;gap:12px;max-width:1400px}
+@media(max-width:1100px){.cgrid{grid-template-columns:1fr}.cside{position:static;max-height:none}}
+@media(max-width:900px){.cbar{left:0}}
 /* Perfiles */
 .rolecard{display:flex;flex-direction:column}.rolecard .mods{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 .rolecard .ki{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;margin-right:12px}
@@ -521,7 +529,7 @@ configuracion:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M
 const icon=(k,sz=18)=>`<svg aria-hidden="true" focusable="false" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[k]||''}</svg>`;
 
 const MODS=[['panel','Panel principal','Dashboard'],['citas','Gestión de citas','Appointments'],['pacientes','Pacientes','Patients'],['expediente','Expediente clínico','Clinical records'],['recordatorios','Recordatorios','Reminders'],['caja','Caja y facturación','Billing'],['personal','Personal','Staff'],['inventario','Inventario','Inventory'],['documentos','Documentos y recetas','Documents'],['reportes','Reportes','Reports'],['portal','Portal del paciente','Patient portal'],['configuracion','Configuración','Settings']];
-const modName=k=>{const m=MODS.find(x=>x[0]===k);return m?(DB.clinic.lang==='en'?m[2]:m[1]):k};
+const modName=k=>{if(k==='consulta')return 'Panel de consulta';const m=MODS.find(x=>x[0]===k);return m?(DB.clinic.lang==='en'?m[2]:m[1]):k};
 
 /* ================= Plantillas por especialidad ================= */
 const DEF_TEMPLATES={
@@ -637,7 +645,7 @@ const ALWAYS=['panel','configuracion'];
 const sysOn=m=>ALWAYS.includes(m)||!((DB.clinic.offMods||[]).includes(m));
 const roleDefaults=r=>r==='Administrador'?MODS.map(x=>x[0]):(DB.roles[r]||[]);
 const userMods=u=>u.role==='Administrador'?MODS.map(x=>x[0]):(Array.isArray(u.perms)?u.perms:roleDefaults(u.role));
-const can=m=>{const u=curUser();if(m==='configuracion')return u.role==='Administrador'||userMods(u).includes(m);return sysOn(m)&&userMods(u).includes(m)};
+const can=m=>{if(m==='consulta')m='expediente';const u=curUser();if(m==='configuracion')return u.role==='Administrador'||userMods(u).includes(m);return sysOn(m)&&userMods(u).includes(m)};
 const MODE=()=>DB.clinic.mode;
 const profs=(area=MODE())=>DB.staff.filter(s=>s.active!==false&&s.area===area&&(s.role==='Médico'||s.role==='Odontólogo'));
 const inMode=a=>{const s=stf(a.staffId);return s&&s.area===MODE()};
@@ -706,13 +714,14 @@ function renderNav(){
  const pend=DB.requests.filter(r=>r.status==='pendiente').length;
  $('#nav').innerHTML=MODS.filter(m=>can(m[0])).map((m,i)=>`<a href="#${m[0]}" data-go="${m[0]}" class="${S.view===m[0]?'on':''}" ${S.view===m[0]?'aria-current="page"':''}><span class="n">${pad(MODS.indexOf(m)+1)}</span>${icon(m[0]==='expediente'?(MODE()==='dental'?'tooth':'steth'):m[0])}<span>${esc(modName(m[0]))}</span>${m[0]==='citas'&&pend?`<span class="cnt">${pend}</span>`:''}${m[0]==='panel'&&alertsCount()?`<span class="cnt">${alertsCount()}</span>`:''}</a>`).join('');
  $('#brand').innerHTML=`${logoHTML(44)}<div><b title="${esc(DB.clinic.name)}">${esc(DB.clinic.name||'CLINIC 360')}</b><span>CLINIC 360 · ${MODE()==='dental'?'Dental':'Médica'}</span></div>`;setFavicon();document.title=(DB.clinic.name?DB.clinic.name+' · ':'')+'CLINIC 360';
- $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 2.4</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
+ $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 2.5</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
 }
 function renderTop(){
  const u=curUser();
  $('#top').innerHTML=`<button class="ham" data-act="ham" aria-label="Abrir menú" aria-controls="side" aria-expanded="false">${icon('menu',22)}</button><div class="tb-id">${logoHTML(34)}<div><div class="tb-name">${esc(DB.clinic.name||'CLINIC 360')}</div><h1>${esc(modName(S.view))}</h1></div></div>
  ${DB.clinic.modes.length>1?`<div class="seg" role="tablist" aria-label="Modalidad">${DB.clinic.modes.map(m=>`<button data-mode="${m}" class="${MODE()===m?'on':''}" aria-pressed="${MODE()===m}">${m==='dental'?'Dental':'Médica'}</button>`).join('')}</div>`:''}
  ${can('pacientes')?`<form class="gsearch" id="gsearch" role="search"><input type="search" name="q" placeholder="Buscar paciente…" aria-label="Buscar paciente" value=""><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${IC.search}</svg></form>`:''}
+ ${S.consult&&S.view!=='consulta'&&pat(S.consult.pid)?`<button class="btn soft sm" data-act="consultResume">● Consulta en curso: ${esc(pat(S.consult.pid).name.split(' ')[0])}</button>`:''}
  <button class="bell" data-act="bell" aria-label="Alertas${alertsCount()?': '+alertsCount()+' pendientes':''}">${icon('bell',20)}${alertsCount()?'<i></i>':''}</button>
  <div class="uchip"><span class="ua" aria-hidden="true">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><span>${esc(roleLabel(u.role))}</span></div></div>
  ${window.C360_CLOUD?`<button class="btn ghost sm" data-act="logout">Salir</button>`:`<select id="userSel" style="width:auto;min-height:38px;font-size:14px" aria-label="Usuario activo">${DB.users.map(x=>`<option value="${x.id}" ${x.id===u.id?'selected':''}>${esc(x.name)} · ${esc(roleLabel(x.role))}</option>`).join('')}</select>`}
@@ -722,8 +731,9 @@ function render(){
  document.body.className=MODE()==='medical'?'medical':'dental';
  if(!can(S.view))S.view=MODS.map(m=>m[0]).find(can)||'panel';
  renderNav();renderTop();
- const V={panel:vPanel,citas:vCitas,pacientes:vPacientes,expediente:vExpediente,recordatorios:vRecordatorios,caja:vCaja,personal:vPersonal,inventario:vInventario,documentos:vDocumentos,reportes:vReportes,portal:vPortal,configuracion:vConfig};
+ const V={consulta:vConsulta,panel:vPanel,citas:vCitas,pacientes:vPacientes,expediente:vExpediente,recordatorios:vRecordatorios,caja:vCaja,personal:vPersonal,inventario:vInventario,documentos:vDocumentos,reportes:vReportes,portal:vPortal,configuracion:vConfig};
  try{$('#main').innerHTML=V[S.view]()}catch(e){console.error(e);$('#main').innerHTML=`<div class="err">Error al mostrar este módulo: ${esc(e.message)}</div>`}
+ {const ob=$('#odoModalBody');if(ob&&S.consult&&pat(S.consult.pid))ob.innerHTML=vOdonto(pat(S.consult.pid))}
  if(S.view==='citas'&&S.citasTab==='cal'){const b=$('.cal-b');if(b&&!b._scrolled){b.scrollTop=Math.max(0,(t2m('08:00')-CAL0)*PX-10);b._scrolled=1}}
 }
 
@@ -740,7 +750,8 @@ function getAlerts(){
  return A;
 }
 function vPanel(){
- const T=today(),ap=DB.appts.filter(a=>a.date===T&&inMode(a)).sort((a,b)=>t2m(a.time)-t2m(b.time));
+ const me=curUser(),isDoc=me.role==='Profesional'&&me.staffId&&DB.staff.some(x=>x.id===me.staffId);
+ const T=today(),ap=DB.appts.filter(a=>a.date===T&&inMode(a)&&(!isDoc||a.staffId===me.staffId)).sort((a,b)=>t2m(a.time)-t2m(b.time));
  const done=ap.filter(a=>a.status==='atendida').length,pend=ap.filter(a=>a.status==='pendiente'||a.status==='confirmada').length;
  const ms=monthStart(T),mAp=DB.appts.filter(a=>inMode(a)&&a.date>=ms&&a.date<=T);
  const canc=mAp.filter(a=>a.status==='cancelada').length,aus=mAp.filter(a=>a.status==='ausente').length;
@@ -776,9 +787,9 @@ function vPanel(){
   ${upcoming.length?`<div class="upc">${upcoming.map(a=>{const p=pat(a.patientId)||{};return `<div><span class="tpill">${a.date===T?h12(a.time):fdate(a.date).replace(/ \d{4}$/,'')+' · '+h12(a.time)}</span>${pav(p)}<div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</b><span class="mut sm">${esc(a.reason)}</span></div><button class="kebab" data-act="editAppt" data-id="${a.id}" aria-label="Opciones de la cita de ${esc(p.name)}">${icon('dots',18)}</button></div>`}).join('')}</div>`:'<div class="empty">No hay citas próximas.<br><button class="btn sm" style="margin-top:10px" data-act="newAppt">Agendar cita</button></div>'}</div>
  </div>
  <div class="grid g21">
-  <div class="card"><h3>Agenda de hoy<span class="r"><span class="tag ${pend?'t-amb':'t-grn'}">${done} atendidas · ${pend} pendientes</span></span></h3>
+  <div class="card"><h3>${isDoc?'Mis pacientes de hoy':'Agenda de hoy'}<span class="r"><span class="tag ${pend?'t-amb':'t-grn'}">${done} atendidas · ${pend} pendientes</span></span></h3>
   ${ap.length?`<div class="list">${ap.map(a=>{const p=pat(a.patientId)||{},s=stf(a.staffId)||{};return `<div><span class="tpill">${h12(a.time)}</span>${pav(p)}<div style="flex:1;min-width:0"><b style="cursor:pointer" data-act="openPatient" data-pid="${p.id}">${esc(p.name)}</b><div class="mut sm">${esc(a.reason)} · ${esc(s.name)}</div></div><span class="tag t-${a.status}">${a.status}</span>
-  <div class="row">${a.status==='pendiente'?`<button class="btn ghost sm" data-act="setStatus" data-id="${a.id}" data-st="confirmada">Confirmar</button>`:''}${a.status==='pendiente'||a.status==='confirmada'?`<button class="btn sm" data-act="attend" data-id="${a.id}">Atender</button><button class="btn ghost sm" data-act="setStatus" data-id="${a.id}" data-st="ausente">No asistió</button>`:''}</div></div>`}).join('')}</div>`:'<div class="empty">No hay citas para hoy en esta modalidad.</div>'}
+  <div class="row">${a.status==='pendiente'?`<button class="btn ghost sm" data-act="setStatus" data-id="${a.id}" data-st="confirmada">Confirmar</button>`:''}${a.status==='pendiente'||a.status==='confirmada'?`<button class="btn sm" data-act="attend" data-id="${a.id}">${can('expediente')?'Iniciar consulta':'Atender'}</button><button class="btn ghost sm" data-act="setStatus" data-id="${a.id}" data-st="ausente">No asistió</button>`:''}</div></div>`}).join('')}</div>`:'<div class="empty">No hay citas para hoy en esta modalidad.</div>'}
   <div class="mut sm" style="margin-top:10px">Este mes: ${canc} canceladas · ${aus} no asistieron · ingresos ${money(payIn(ms,T))}</div></div>
   <div class="grid" style="align-content:start">
    <div class="card" id="alertsCard"><h3>Alertas</h3>${al.length?al.map(a=>`<div class="alert ${a.c}" data-go="${a.go}" ${a.p?`data-p='${JSON.stringify(a.p)}'`:''}><div><b>${esc(a.t)}</b><span class="sm">${esc(a.d)}</span></div></div>`).join(''):'<div class="mut">Todo en orden.</div>'}</div>
@@ -819,7 +830,7 @@ function apptForm(v){
 function apptModal(a,preset={},after){
  const ps=profs();const v=Object.assign({date:S.cal.date,time:'09:00',duration:30,status:'pendiente',staffId:S.cal.staff!=='all'?S.cal.staff:(ps[0]||{}).id,patientId:'',reason:'',notes:''},a||{},preset);
  const isNew=!a;
- modal(isNew?'Nueva cita':'Editar cita',apptForm(v),{wide:true,extra:isNew?'':`<button type="button" class="btn ghost" style="margin-right:auto;color:var(--red)" data-act="delAppt" data-id="${a.id}">Eliminar</button>${a.status!=='atendida'&&a.status!=='cancelada'?`<a class="btn ghost" target="_blank" rel="noopener" href="${waLink((pat(a.patientId)||{}).phone,fill(DB.clinic.msg48,a))}">WhatsApp</a>`:''}`,onSave:(o)=>{
+ modal(isNew?'Nueva cita':'Editar cita',apptForm(v),{wide:true,extra:isNew?'':`<button type="button" class="btn ghost" style="margin-right:auto;color:var(--red)" data-act="delAppt" data-id="${a.id}">Eliminar</button>${a.status!=='atendida'&&a.status!=='cancelada'?`<a class="btn ghost" target="_blank" rel="noopener" href="${waLink((pat(a.patientId)||{}).phone,fill(DB.clinic.msg48,a))}">WhatsApp</a>${can('expediente')?`<button type="button" class="btn soft" data-act="startFromAppt" data-id="${a.id}">Iniciar consulta</button>`:''}`:''}`,onSave:(o)=>{
   if(!o.patientId)return '<div class="err">Selecciona un paciente.</div>';if(!o.staffId)return '<div class="err">No hay profesionales activos en esta modalidad.</div>';
   const sv=svc(o.serviceId);o.reason=o.reason||(sv?sv.name:'Consulta');o.duration=+o.duration;
   const dates=[o.date];if(isNew&&o.repeat){for(let i=1;i<Math.min(24,+o.count||1);i++)dates.push(addDays(o.date,i*+o.repeat))}
@@ -948,7 +959,7 @@ function timeline(p){
  <div class="grid g2" style="margin-top:10px"><div><div class="sec-t" style="margin-top:0">Motivo de consulta</div>${esc(r.reason)}<div class="sec-t">Diagnóstico</div><b>${esc(r.diagnosis||'—')}</b><div class="sec-t">Notas de evolución</div>${esc(r.evolution||'—')}</div>
  <div>${vit.length?`<div class="sec-t" style="margin-top:0">Signos vitales</div><div class="row">${vit.map(x=>`<span class="tag t-blu">${x[0]} ${esc(x[1])}${x[2]}</span>`).join('')}</div>`:''}<div class="sec-t">Tratamiento realizado / indicado</div>${esc(r.treatment||'—')}${r.exams?`<div class="sec-t">Exámenes y resultados</div>${esc(r.exams)}`:''}
  ${Object.keys(r.extra||{}).filter(k=>r.extra[k]).length?`<div class="sec-t">${esc(tplLabel(area,r.template))}</div>${Object.entries(r.extra).filter(e=>e[1]).map(e=>`<div class="sm"><span class="mut">${esc(e[0])}:</span> ${esc(e[1])}</div>`).join('')}`:''}
- ${r.nextControl?`<div class="sec-t">Próximo control</div>${fdate(r.nextControl)}`:''}${(r.attachments||[]).length?`<div class="sec-t">Archivos adjuntos</div>${r.attachments.map(x=>`<button class="btn ghost sm" data-act="dlAttach" data-rid="${r.id}" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join(' ')}`:''}</div></div></div>`}).join(''):'<div class="card empty">Sin registros clínicos todavía.</div>'}`;
+ ${(r.services||[]).length?`<div class="sec-t">Servicios realizados</div>${r.services.map(id=>`<span class="tag t-grn" style="margin:2px">${esc((svc(id)||{}).name||'Servicio')}</span>`).join('')}`:''}${docsOf(r.id).length?`<div class="sec-t">Documentos de la consulta</div>${docsOf(r.id).map(x=>`<button class="btn ghost sm" style="margin:2px" data-act="viewDoc" data-id="${x.id}">${esc(DOCT[x.type].label)}</button>`).join('')}`:''}${r.nextControl?`<div class="sec-t">Próximo control</div>${fdate(r.nextControl)}`:''}${(r.attachments||[]).length?`<div class="sec-t">Archivos adjuntos</div>${r.attachments.map(x=>`<button class="btn ghost sm" data-act="dlAttach" data-rid="${r.id}" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join(' ')}`:''}</div></div></div>`}).join(''):'<div class="card empty">Sin registros clínicos todavía.</div>'}`;
 }
 
 /* ================= 04 Expediente clínico ================= */
@@ -984,6 +995,103 @@ function recordModal(pid,r,apptId){
   if(o.charge&&apptId)setTimeout(()=>chargeAppt(apptId),180);
  }});
 }
+/* ================= Panel de consulta (flujo del doctor) ================= */
+function startConsult(pid,apptId){
+ if(!can('expediente')){toast('Tu perfil no tiene acceso a consultas');return}
+ if(S.consult&&S.consult.pid!==pid){if(!confirmSwitch())return}
+ const a=apptId?DB.appts.find(x=>x.id===apptId):null,u=curUser(),ps=profs();
+ const staffId=a?a.staffId:(u.staffId&&DB.staff.some(s=>s.id===u.staffId&&(s.role==='Médico'||s.role==='Odontólogo'))?u.staffId:(ps[0]||{}).id);
+ const area=(stf(staffId)||{}).area||MODE();
+ if(!S.consult||S.consult.pid!==pid){
+  S.consult={pid,apptId:apptId||'',rid:uid(),started:new Date().toISOString(),d:{date:today(),staffId,template:(stf(staffId)||{}).specialty||Object.keys(templatesFor(area))[0],reason:a?a.reason:'',svc:a&&a.serviceId?[a.serviceId]:[],vit:{},extra:{}}};
+  pendingAtt=[];
+  if(area!==MODE())DB.clinic.mode=area;
+  logAct('Consulta iniciada: '+(pat(pid)||{}).name);
+ }
+ closeModal();go('consulta');
+}
+function confirmSwitch(){toast('Termina o cancela primero la consulta en curso');return false}
+function readConsult(){const f=$('#consultForm');if(!f||!S.consult)return;const fd=new FormData(f),o=Object.fromEntries(fd),d=S.consult.d;
+ for(const k of ['date','staffId','template','reason','diagnosis','evolution','treatment','exams','nextControl'])if(k in o)d[k]=o[k];
+ d.svc=fd.getAll('svc');d.vit={};d.extra={};for(const k in o){if(k.startsWith('v_'))d.vit[k.slice(2)]=o[k];if(k.startsWith('x_'))d.extra[k.slice(2)]=o[k]}
+ const t=$('#cTotal');if(t)t.textContent=money(sum(d.svc,id=>(svc(id)||{}).price||0))+' · '+d.svc.length+' servicio'+(d.svc.length===1?'':'s')}
+const docsOf=rid=>DB.documents.filter(x=>x.recordId===rid);
+function vConsulta(){
+ const C=S.consult;if(!C||!pat(C.pid))return `<div class="card empty">No hay una consulta abierta.<br><button class="btn sm" style="margin-top:10px" data-go="panel">Ir al panel</button></div>`;
+ const p=pat(C.pid),d=C.d,st=stf(d.staffId)||{},area=st.area||MODE(),isD=area==='dental',tpls=templatesFor(area),v=d.vit||{};
+ const recs=DB.records.filter(r=>r.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+ const docs=docsOf(C.rid);
+ const plan=isD?DB.plans.find(x=>x.patientId===p.id&&x.status!=='terminado'&&x.status!=='rechazado'&&x.items.some(i=>i.status!=='realizado')):null;
+ const bal=patBal(p.id),alg=p.allergies&&!/ningun/i.test(p.allergies);
+ const startedAt=new Date(C.started);
+ const total=sum(d.svc||[],id=>(svc(id)||{}).price||0);
+ const side=`<aside class="card cside">
+  <div class="row" style="flex-wrap:nowrap;align-items:center"><div class="av lg">${p.photo?`<img src="${p.photo}" alt="">`:initials(p.name)}</div><div style="min-width:0"><h2 style="font-size:19px;margin:0">${esc(p.name)}</h2><div class="pid">ID: PAC-${String(DB.patients.indexOf(p)+1).padStart(6,'0')}</div><div class="mut sm">${age(p.dob)!==''?age(p.dob)+' años · ':''}${p.sex==='F'?'Femenino':p.sex==='M'?'Masculino':''}${p.phone?' · '+esc(p.phone):''}</div></div></div>
+  ${alg?`<div class="alert r" style="margin-top:12px;cursor:default"><div><b>⚠ Alergias</b><span class="sm">${esc(p.allergies)}</span></div></div>`:`<div class="mut sm" style="margin-top:10px">Sin alergias registradas</div>`}
+  <div class="sec-t">Antecedentes</div><div class="sm">${esc(p.history||'—')}</div>
+  <div class="sec-t">Medicamentos actuales</div><div class="sm">${esc(p.meds||'—')}</div>
+  ${bal?`<div class="sec-t">Saldo pendiente</div><span class="tag t-red">${money(bal)}</span>`:''}
+  ${isD?`<button type="button" class="btn soft" style="width:100%;margin-top:14px" data-act="consultOdo">${icon('tooth',18)} Ver / editar odontograma</button>`:''}
+  ${plan?`<div class="sec-t">Plan de tratamiento (${plan.status})</div><div class="list">${plan.items.filter(i=>i.status!=='realizado').sort((a,b)=>a.session-b.session).slice(0,6).map(i=>`<div><div style="flex:1;min-width:0"><b class="sm">${esc(i.procedure)}</b><div class="mut sm">Pieza ${esc(i.tooth)} · sesión ${i.session} · ${money(i.price)}</div></div><button type="button" class="btn ghost sm" data-act="itemDone" data-plan="${plan.id}" data-id="${i.id}">Realizado</button></div>`).join('')}</div><div class="mut sm">Lo que marques como realizado también pasa a Caja.</div>`:''}
+  <div class="sec-t">Últimas consultas</div>${recs.length?`<div class="list">${recs.slice(0,5).map(r=>`<div style="cursor:pointer" data-act="cViewRec" data-id="${r.id}"><span class="tpill" style="font-size:11.5px">${fdate(r.date).replace(/ \d{4}$/,'')}</span><div style="flex:1;min-width:0"><b class="sm" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.diagnosis||r.reason||'Consulta')}</b><span class="mut sm">${esc((stf(r.staffId)||{}).name||'')}</span></div></div>`).join('')}</div>`:'<div class="mut sm">Primera consulta del paciente.</div>'}
+ </aside>`;
+ const form=`<form id="consultForm" class="card cmain" novalidate>
+  <div class="row" style="margin-bottom:6px"><div><h3 style="margin:0;font-size:18px">Consulta en curso</h3><div class="mut sm">Iniciada a las ${pad(startedAt.getHours())}:${pad(startedAt.getMinutes())}${C.apptId?' · desde la cita agendada':''}</div></div><span class="sp tag t-blu">● En consulta</span></div>
+  <div class="fg">
+   <label class="f"><span>Fecha</span><input type="date" name="date" value="${esc(d.date)}"></label>
+   <label class="f"><span>Profesional</span><select name="staffId">${DB.staff.filter(s=>s.area===area&&(s.role==='Médico'||s.role==='Odontólogo')).map(s=>`<option value="${s.id}" ${s.id===d.staffId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+   <label class="f"><span>Plantilla de especialidad</span><select name="template" data-act="tplChange" data-area="${area}">${Object.entries(tpls).map(([k,t])=>`<option value="${k}" ${k===d.template?'selected':''}>${esc(t.label)}</option>`).join('')}</select></label>
+   <label class="f full"><span>Motivo de consulta</span><input name="reason" value="${esc(d.reason||'')}" placeholder="¿Por qué viene el paciente?"></label></div>
+  <div class="sec-t">Signos vitales</div><div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${[['pa','Presión arterial','120/80'],['fc','Frec. cardiaca','lpm'],['fr','Frec. respiratoria','rpm'],['temp','Temperatura','°C'],['peso','Peso','kg'],['talla','Talla','cm'],['spo2','SpO₂','%'],['gluc','Glucosa','mg/dl']].filter(x=>!isD||['pa','fc'].includes(x[0])).map(x=>`<label class="f"><span>${x[1]}</span><input name="v_${x[0]}" value="${esc(v[x[0]]||'')}" placeholder="${x[2]}"></label>`).join('')}</div>
+  <div id="tplFields">${tplFields(area,d.template,d.extra||{})}</div>
+  <div class="fg" style="margin-top:12px">
+   <label class="f full"><span>Diagnóstico</span><input name="diagnosis" value="${esc(d.diagnosis||'')}"></label>
+   <label class="f full"><span>Notas de evolución / exploración</span><textarea name="evolution">${esc(d.evolution||'')}</textarea></label>
+   <label class="f full"><span>Procedimiento / tratamiento realizado</span><textarea name="treatment" style="min-height:60px">${esc(d.treatment||'')}</textarea></label>
+   <label class="f full"><span>Exámenes y resultados</span><textarea name="exams" style="min-height:56px">${esc(d.exams||'')}</textarea></label></div>
+  <div class="sec-t">Servicios realizados · pasan a Caja para facturar</div>
+  <div class="svcpick">${DB.services.filter(x=>x.area===area).map(x=>`<label class="chk svcchip"><input type="checkbox" name="svc" value="${x.id}" ${(d.svc||[]).includes(x.id)?'checked':''}><span>${esc(x.name)}</span><small>${money(x.price)}</small></label>`).join('')}</div>
+  <div class="fg" style="margin-top:12px">
+   <label class="f"><span>Próximo control</span><input type="date" name="nextControl" value="${esc(d.nextControl||'')}"></label>
+   <div class="f"><span>Archivos y fotos</span><button type="button" class="btn ghost" data-act="pickAttach">Adjuntar archivo o foto</button></div>
+   <div class="full" id="attList">${attList()}</div></div>
+ </form>
+ <section class="card"><h3>Documentos de esta consulta<span class="r mut sm">Quedan en el expediente con la consulta</span></h3>
+  <div class="tools">${Object.entries(DOCT).map(([k,t])=>`<button type="button" data-act="cDoc" data-t="${k}">+ ${esc(t.label)}</button>`).join('')}</div>
+  ${docs.length?`<div class="list" style="margin-top:10px">${docs.map(x=>`<div><span class="tag t-blu">${esc(DOCT[x.type].label)}</span><span class="mut sm" style="flex:1">${x.type==='receta'?esc(String(x.data.items||'').split('\n')[0]):x.type==='laboratorio'?esc((x.data.labs||[]).join(', ')):esc(String(x.data.notes||'').slice(0,60))}</span><button type="button" class="btn ghost sm" data-act="viewDoc" data-id="${x.id}">Ver</button><button type="button" class="btn ghost sm" data-act="cDocEdit" data-id="${x.id}">Editar</button></div>`).join('')}</div>`:'<div class="mut sm" style="margin-top:10px">Aún no hay documentos. Crea la receta, la orden de laboratorio o las indicaciones sin salir de la consulta.</div>'}
+ </section>`;
+ return `<div class="cgrid">${side}<div class="cwork">${form}</div></div>
+ <div class="cbar"><div class="in"><div><span class="mut sm">Para Caja</span><br><b id="cTotal">${money(total)} · ${(d.svc||[]).length} servicio${(d.svc||[]).length===1?'':'s'}</b></div><div class="sp row"><button type="button" class="btn ghost" data-act="consultCancel">Cancelar</button><button type="button" class="btn" data-act="consultFinish">Finalizar consulta</button></div></div></div>`;
+}
+function cDocModal(type,doc){const C=S.consult,p=pat(C.pid);const v=doc?doc.data:{};
+ modal(`${doc?'Editar':'Nueva'} ${esc(DOCT[type].label.toLowerCase())} · ${esc(p.name)}`,`<div class="fg">${docForm(type,v)}<label class="chk full"><input type="checkbox" name="shared" ${!doc||doc.shared?'checked':''}> Autorizar que el paciente lo vea en el portal</label></div>`,{wide:true,saveText:doc?'Guardar cambios':'Guardar documento',onSave:(o,fd)=>{
+  const data={...o};delete data.shared;if(type==='laboratorio')data.labs=fd.getAll('labs');
+  if(type==='receta'&&!String(data.items||'').trim())return '<div class="err">Escribe al menos un medicamento.</div>';
+  if(type==='laboratorio'&&!(data.labs||[]).length&&!String(data.notes||'').trim())return '<div class="err">Marca al menos un examen.</div>';
+  if(doc){Object.assign(doc,{data,shared:!!o.shared});logAct(DOCT[type].label+' editada en consulta: '+p.name)}
+  else{const nd={id:uid(),type,patientId:p.id,staffId:C.d.staffId,date:C.d.date,shared:!!o.shared,data,recordId:C.rid,apptId:C.apptId||''};DB.documents.push(nd);logAct(DOCT[type].label+' emitida en consulta: '+p.name);setTimeout(()=>showDoc(docToPrint(nd),DOCT[type].label+' '+p.name+'.pdf'),160)}
+  toast(DOCT[type].label+' guardada en la consulta')}});
+}
+function finishConsult(){
+ readConsult();const C=S.consult;if(!C)return;const p=pat(C.pid),d=C.d;
+ if(!String(d.reason||'').trim()&&!String(d.diagnosis||'').trim()){toast('Escribe al menos el motivo o el diagnóstico');const r=$('#consultForm [name=reason]');if(r)r.focus();return}
+ if(window.C360_CLOUD&&sum(pendingAtt,x=>x.data.length)>9e5){toast('Los adjuntos superan el límite de la nube (≈700 KB)');return}
+ const svcs=d.svc||[];
+ let a=C.apptId?DB.appts.find(x=>x.id===C.apptId):null;
+ if(!a){const nm=new Date(C.started),v0=svc(svcs[0]);a={id:uid(),patientId:p.id,staffId:d.staffId,date:d.date,time:pad(nm.getHours())+':'+pad(Math.floor(nm.getMinutes()/5)*5),duration:(v0&&v0.duration)||30,serviceId:svcs[0]||'',reason:d.reason||(v0?v0.name:'Consulta'),status:'atendida',notes:'Consulta sin cita previa',reminders:{},createdAt:today()};DB.appts.push(a)}
+ a.status='atendida';a.billServices=svcs;a.staffId=d.staffId;
+ const rec={id:C.rid,patientId:p.id,staffId:d.staffId,apptId:a.id,date:d.date,template:d.template,reason:d.reason,vitals:d.vit||{},extra:d.extra||{},diagnosis:d.diagnosis||'',evolution:d.evolution||'',treatment:d.treatment||'',exams:d.exams||'',nextControl:d.nextControl||'',attachments:pendingAtt,services:svcs,startedAt:C.started,finishedAt:new Date().toISOString()};
+ DB.records.push(rec);docsOf(C.rid).forEach(x=>{x.apptId=a.id;x.date=d.date});
+ logAct(`Consulta finalizada: ${p.name}${svcs.length?' · '+svcs.length+' servicio(s) enviados a Caja':''}`);
+ const docs=docsOf(C.rid),items=billFor(a).items,tot=sum(items,x=>(+x.price||0)*x.qty);
+ S.consult=null;pendingAtt=[];save();
+ S.pid=p.id;S.ptab='expediente';go('pacientes');
+ modal('Consulta finalizada',`<p style="margin-top:0"><b>${esc(p.name)}</b> · ${fdate(d.date)}${d.diagnosis?' · '+esc(d.diagnosis):''}</p>
+  <div class="sec-t">Enviado a Caja para facturar</div>${svcs.length||items.some(x=>x.price!=='')?`<div class="list">${items.map(x=>`<div><span style="flex:1">${esc(x.desc)}</span><b>${x.price!==''?money(x.price):'—'}</b></div>`).join('')}<div><span style="flex:1"><b>Total</b></span><b>${money(tot)}</b></div></div>`:'<div class="mut">No se marcaron servicios para cobrar.</div>'}
+  <div class="sec-t">Documentos de la consulta</div>${docs.length?`<div class="list">${docs.map(x=>`<div><span style="flex:1">${esc(DOCT[x.type].label)}</span><button type="button" class="btn ghost sm" data-act="viewDoc" data-id="${x.id}">Ver / imprimir</button></div>`).join('')}</div>`:'<div class="mut">Sin documentos.</div>'}
+  <p class="mut sm">Todo quedó guardado en el historial del expediente.</p>`,{extra:can('caja')&&(svcs.length||items.length)?`<button type="button" class="btn ghost" data-act="cGoCaja" style="margin-right:auto">Ir a Caja</button>`:''});
+}
+
 function tplFields(area,k,vals={}){const t=templatesFor(area)[k];if(!t||!t.fields.length)return '';return `<div class="sec-t">${esc(t.label)}</div><div class="fg">${t.fields.map(f=>`<label class="f"><span>${esc(f)}</span><input name="x_${esc(f)}" value="${esc((vals||{})[f]||'')}"></label>`).join('')}</div>`}
 function attList(){return pendingAtt.map((x,i)=>`<span class="tag t-blu" style="margin:2px">${esc(x.name)} <button type="button" class="btn link" data-act="rmAtt" data-i="${i}" aria-label="Quitar">×</button></span>`).join('')}
 function vExpediente(){
@@ -1285,6 +1393,15 @@ document.addEventListener('click',e=>{
  ham:()=>setDrawer(!$('#side').classList.contains('open')),
  drawerOff:()=>setDrawer(false),
  odoPick:()=>{if(!DB.patients.length){toast('Primero registra un paciente');return}modal('Abrir odontograma',`<label class="f"><span>Paciente</span>${ppick('pid','')}</label>`,{saveText:'Abrir',onSave:o=>{if(!o.pid)return '<div class="err">Busca y elige el paciente.</div>';S.pid=o.pid;S.ptab='odontograma';setTimeout(()=>go('pacientes'),130)}})},
+ startFromAppt:()=>{const x=DB.appts.find(y=>y.id===d.id);if(x)startConsult(x.patientId,x.id)},
+ consultResume:()=>go('consulta'),
+ consultFinish:()=>finishConsult(),
+ consultCancel:()=>{readConsult();ask('¿Cancelar la consulta en curso? Lo escrito se descartará. Los documentos que ya creaste quedan en Documentos y recetas.',()=>{const C=S.consult;if(C)logAct('Consulta cancelada: '+(pat(C.pid)||{}).name);S.consult=null;pendingAtt=[];setTimeout(()=>go('panel'),130)},'Cancelar consulta')},
+ consultOdo:()=>{readConsult();const C=S.consult;modal('Odontograma · '+esc(pat(C.pid).name),`<div id="odoModalBody">${vOdonto(pat(C.pid))}</div>`,{wide:true})},
+ cDoc:()=>{readConsult();cDocModal(d.t,null)},
+ cDocEdit:()=>{readConsult();const x=DB.documents.find(y=>y.id===d.id);if(x)cDocModal(x.type,x)},
+ cViewRec:()=>{readConsult();const r=DB.records.find(y=>y.id===d.id);if(!r)return;const tmp=document.createElement('div');tmp.innerHTML=timeline(pat(r.patientId));const card=[...tmp.querySelectorAll('.card')].find(c=>c.innerHTML.includes(`data-id="${r.id}"`));modal('Consulta del '+fdate(r.date),card?card.innerHTML.replace(/<button class="btn ghost sm" data-act="editRecord"[^>]*>Editar<\/button>/,''):'')},
+ cGoCaja:()=>{closeModal();S.cajaTab='facturar';setTimeout(()=>go('caja'),130)},
  bell:()=>{go('panel');setTimeout(()=>{const a=document.getElementById('alertsCard');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},60)},
  logout:()=>{if(window.C360_logout)window.C360_logout()},
  lock:()=>showLock(),
@@ -1294,9 +1411,9 @@ document.addEventListener('click',e=>{
  editAppt:()=>{const x=DB.appts.find(y=>y.id===d.id);if(x)apptModal(x)},
  delAppt:()=>{const x=DB.appts.find(y=>y.id===d.id);ask('¿Eliminar esta cita? Para conservar el historial es mejor marcarla como cancelada.',()=>{DB.appts=DB.appts.filter(y=>y.id!==d.id);logAct('Cita eliminada: '+(pat(x.patientId)||{}).name+' '+fdate(x.date));toast('Cita eliminada')},'Eliminar')},
  setStatus:()=>{const x=DB.appts.find(y=>y.id===d.id);x.status=d.st;logAct(`Cita ${d.st}: ${(pat(x.patientId)||{}).name} ${fdate(x.date)} ${x.time}`);save();toast('Cita '+d.st);render()},
- attend:()=>{const x=DB.appts.find(y=>y.id===d.id);if(can('expediente'))recordModal(x.patientId,null,x.id);else{x.status='atendida';save();render();toast('Marcada como atendida')}},
- consult:()=>recordModal(d.pid,null,d.appt||''),
- consultPick:()=>{const v=($('.pp[data-nav=expediente] input[type=hidden]')||{}).value;if(!v){toast('Busca y elige primero el paciente');$('.pp[data-nav=expediente] .pp-q').focus();return}recordModal(v,null)},
+ attend:()=>{const x=DB.appts.find(y=>y.id===d.id);if(can('expediente'))startConsult(x.patientId,x.id);else{x.status='atendida';save();render();toast('Marcada como atendida')}},
+ consult:()=>startConsult(d.pid,d.appt||''),
+ consultPick:()=>{const v=($('.pp[data-nav=expediente] input[type=hidden]')||{}).value;if(!v){toast('Busca y elige primero el paciente');$('.pp[data-nav=expediente] .pp-q').focus();return}startConsult(v,'')},
  editRecord:()=>{const r=DB.records.find(x=>x.id===d.id);recordModal(r.patientId,r)},
  charge:()=>chargeAppt(d.appt),
  slot:()=>{if(e.target.closest('.ev'))return;const r=el.getBoundingClientRect();const min=CAL0+Math.floor((e.clientY-r.top)/PX/15)*15;apptModal(null,{date:d.date,time:m2t(Math.min(min,CAL1-30)),...(d.staff!=='all'?{staffId:d.staff}:{})})},
@@ -1351,7 +1468,7 @@ document.addEventListener('click',e=>{
  move:()=>{const i=DB.inventory.find(x=>x.id===d.id);modal(`${d.t==='entrada'?'Entrada':'Salida'} · ${esc(i.name)}`,`<p style="margin-top:0">Existencia actual: <b>${i.stock} ${esc(i.unit)}</b></p><div class="fg"><label class="f"><span>Cantidad</span><input type="number" name="qty" min="1" value="1"></label>${d.t==='entrada'?`<label class="f"><span>Lote</span><input name="lot" value="${esc(i.lot)}"></label><label class="f"><span>Vencimiento</span><input type="date" name="expiry" value="${i.expiry}"></label>`:''}<label class="f full"><span>Nota</span><input name="note" placeholder="${d.t==='entrada'?'Proveedor, factura…':'Uso en consulta, merma…'}"></label></div>`,{onSave:o=>{const q=+o.qty;if(!(q>0))return '<div class="err">Cantidad inválida.</div>';if(d.t==='salida'&&q>i.stock)return '<div class="err">No hay suficiente existencia.</div>';i.stock+=d.t==='entrada'?q:-q;if(d.t==='entrada'){if(o.lot)i.lot=o.lot;if(o.expiry)i.expiry=o.expiry}DB.moves.unshift({id:uid(),itemId:i.id,date:today(),type:d.t,qty:q,note:o.note,user:curUser().name});logAct(`Inventario ${d.t}: ${q} ${i.unit} de ${i.name}`);toast(i.stock<=i.min?'Guardado. Atención: inventario bajo el mínimo':'Movimiento registrado')}})},
  docType:()=>{S.docType=d.t;render()},
  docFor:()=>{S.docPid=d.pid;go('documentos')},
- viewDoc:()=>{const x=DB.documents.find(y=>y.id===d.id);showDoc(docToPrint(x),DOCT[x.type].label+' '+((pat(x.patientId)||{}).name||'')+'.pdf',S.view==='portal'?null:x.id)},
+ viewDoc:()=>{const x=DB.documents.find(y=>y.id===d.id);showDoc(docToPrint(x),DOCT[x.type].label+' '+((pat(x.patientId)||{}).name||'')+'.pdf',(S.view==='portal'||S.view==='consulta'||$('#modal').innerHTML)?null:x.id)},
  editDoc:()=>{const x=DB.documents.find(y=>y.id===d.id);if(!x)return;closeModal();S.editDocId=x.id;S.docType=x.type;S.docPid=x.patientId;go('documentos')},
  docCancelEdit:()=>{S.editDocId=null;S.docPid=null;render()},
  labAdd:()=>{const inp=$('#labNew');const v=(inp.value||'').trim();if(!v){inp.focus();return}const cat=labsCat();if(!cat.some(x=>normTxt(x)===normTxt(v))){cat.push(v);logAct('Examen agregado al catálogo: '+v);save()}const box=$('#labList');const ex=[...box.querySelectorAll('input[name=labs]')].find(x=>normTxt(x.value)===normTxt(v));if(ex)ex.checked=true;else box.insertAdjacentHTML('beforeend',`<label class="chk"><input type="checkbox" name="labs" value="${esc(v)}" checked>${esc(v)}</label>`);inp.value='';toast('Examen agregado y marcado')},
@@ -1383,7 +1500,7 @@ document.addEventListener('click',e=>{
  };
  if(H[a]){if(el.tagName==='A'&&a!=='markRem')e.preventDefault();H[a]()}
 });
-document.addEventListener('change',e=>{const el=e.target;const a=el.dataset&&el.dataset.act;
+document.addEventListener('change',e=>{const el=e.target;const a=el.dataset&&el.dataset.act;if(el.closest&&el.closest('#consultForm'))setTimeout(readConsult,0);
  if(el.id==='userSel'){DB.currentUser=el.value;logAct('Cambio de usuario');save();S.pid=null;render();return}
  if(a==='roleDefaults'){$('#permBox').innerHTML=permBoxes(el.value,roleDefaults(el.value))}
  if(a==='calStaff'){S.cal.staff=el.value;render()}
@@ -1393,7 +1510,7 @@ document.addEventListener('change',e=>{const el=e.target;const a=el.dataset&&el.
  if(a==='invSvc'){const s=svc(el.value);const row=el.closest('.inv-row');if(s){row.querySelector('[name=desc]').value=s.name;row.querySelector('[name=price]').value=s.price}invCalc()}
  if(el.id==='expPat'&&el.value){S.pid=el.value;S.ptab='expediente';go('pacientes')}
 });
-document.addEventListener('input',e=>{const a=e.target.dataset&&e.target.dataset.act;
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#consultForm'))readConsult();const a=e.target.dataset&&e.target.dataset.act;
  if(a==='psearch'){S.psearch=e.target.value;render();const i=$('#psearch');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
  if(a==='expSearch'){S.expSearch=e.target.value;render();const i=$('#expSearch');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
  if(a==='invCalc')invCalc();
