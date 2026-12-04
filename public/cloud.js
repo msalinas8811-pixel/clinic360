@@ -10,8 +10,8 @@ let db;
 try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch (e) { db = initializeFirestore(app, {}); }
 
-const ARR = ['staff','patients','services','appts','invoices','records','plans','inventory','moves','expenses','documents','waitlist','requests','blocks','users','log','odoLog'];
-const META = ['clinic','roles','templates'];
+const ARR = ['staff','patients','services','appts','invoices','records','plans','inventory','moves','expenses','documents','waitlist','requests','blocks','users','log','odoLog','pendingItems'];
+const META = ['clinic','roles','templates','labs'];
 const CLINICAL = ['records','plans','odo','odoLog'];
 const SORT_DESC = { log: 'at', odoLog: 'date', moves: 'date' };
 const MODE_KEY = 'c360_mode';
@@ -151,7 +151,7 @@ async function createClinic(name, modes, demo) {
   const D = window.C360.seed();
   D.clinic.name = name; D.clinic.modes = modes; D.clinic.mode = modes[0]; D.clinic.email = email; setMode(modes[0]);
   if (!demo) {
-    for (const k of ['patients','appts','invoices','records','plans','moves','expenses','documents','waitlist','requests','blocks','odoLog','log']) D[k] = [];
+    for (const k of ['patients','appts','invoices','records','plans','moves','expenses','documents','waitlist','requests','blocks','odoLog','log','pendingItems']) D[k] = [];
     D.odo = {}; D.inventory = []; D.clinic.phone = ''; D.clinic.whatsapp = ''; D.clinic.address = '';
     D.users = [];
   } else D.users = D.users.filter(u => u.role !== 'Administrador');
@@ -195,7 +195,7 @@ function diffOps(D) {
   }
   const pm = synced.meta || new Map();
   for (const k of META) {
-    let v = D[k]; if (k === 'clinic') { v = { ...v }; delete v.mode; }
+    let v = D[k]; if (v === undefined || v === null) continue; if (k === 'clinic') { v = { ...v }; delete v.mode; }
     const j = J(v); if (pm.get(k) !== j) { ops.push({ t: 'set', path: `meta/${k}`, data: { v: JSON.parse(j) } }); pm.set(k, j); }
   }
   synced.meta = pm;
@@ -388,7 +388,7 @@ async function startSync() {
 
 function boot() {
   const D = staging;
-  if (!D.clinic || !D.clinic.name) { const s = window.C360.seed(); for (const k of META) if (!D[k] || !Object.keys(D[k]).length) D[k] = s[k]; }
+  if (!D.clinic || !D.clinic.name) { const s = window.C360.seed(); for (const k of META) if ((!D[k] || !Object.keys(D[k]).length) && s[k]) D[k] = s[k]; }
   if (!D.clinic.modes) D.clinic.modes = ['dental', 'medical'];
   if (!D.clinic.mode) D.clinic.mode = getMode() && D.clinic.modes.includes(getMode()) ? getMode() : D.clinic.modes[0];
   if (!D.log) D.log = [];
