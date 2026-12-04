@@ -239,10 +239,12 @@ body{background:var(--page-bg);background-attachment:fixed;font-family:Poppins,I
 .card,.top,.cal,.month,.mbox{-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
 .card{background:var(--card);border:1px solid var(--bd);box-shadow:var(--glass-sh);border-radius:20px}
 /* Menú lateral morado con vidrio y ola */
-.side{background:linear-gradient(180deg,light-dark(#5A0FD3,#2E0B6B) 0%,light-dark(#6A00F4,#3B0D86) 48%,light-dark(#8A2BE2,#4C1D95) 100%);color:#fff;border-right:0;box-shadow:8px 0 30px rgba(106,0,244,.18);overflow:hidden;padding:20px 14px}
-.side::before{content:"";position:absolute;inset:0;background:radial-gradient(400px 260px at 0% 0%,rgba(255,255,255,.18),transparent 60%);pointer-events:none}
-.side::after{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150' preserveAspectRatio='none'%3E%3Cpath d='M0 70 C60 30 120 110 240 60 V150 H0Z' fill='%23ffffff' fill-opacity='.10'/%3E%3Cpath d='M0 100 C70 70 150 140 240 95 V150 H0Z' fill='%23ffffff' fill-opacity='.10'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
-.side>*{position:relative;z-index:1}
+.side{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150' preserveAspectRatio='none'%3E%3Cpath d='M0 70 C60 30 120 110 240 60 V150 H0Z' fill='%23ffffff' fill-opacity='.10'/%3E%3Cpath d='M0 100 C70 70 150 140 240 95 V150 H0Z' fill='%23ffffff' fill-opacity='.10'/%3E%3C/svg%3E") left bottom/100% 150px no-repeat,radial-gradient(400px 260px at 0% 0%,rgba(255,255,255,.18),transparent 60%),linear-gradient(180deg,light-dark(#5A0FD3,#2E0B6B) 0%,light-dark(#6A00F4,#3B0D86) 48%,light-dark(#8A2BE2,#4C1D95) 100%);color:#fff;border-right:0;box-shadow:8px 0 30px rgba(106,0,244,.18);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;padding:20px 14px}
+.side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:6px}
+@media (max-height:820px) and (min-width:901px){.side{padding:14px 12px}.side .brand{padding:0 6px 10px;gap:6px}.side .brand .logo,.side .brand .mk{width:48px!important;height:48px!important;border-radius:14px}.side .brand b{font-size:15px}.nav a{min-height:38px;padding:7px 12px}.side .foot{padding-top:8px;font-size:11.5px}}
+@media (max-height:680px) and (min-width:901px){.nav a{min-height:34px;padding:5px 12px;font-size:13.5px}.side .brand span{display:none}}
+
+
 .side .brand{flex-direction:column;text-align:center;gap:8px;padding:4px 6px 20px}
 .side .brand b{color:#fff;font-size:17px;font-weight:700;letter-spacing:.01em;-webkit-line-clamp:2}
 .side .brand span{color:rgba(255,255,255,.78);font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500}
@@ -250,7 +252,8 @@ body{background:var(--page-bg);background-attachment:fixed;font-family:Poppins,I
 .side .brand .mk{width:64px!important;height:64px!important;border-radius:18px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);box-shadow:none}
 .nav a{color:rgba(255,255,255,.88);font-weight:500;border-radius:14px;border:1px solid transparent;padding:10px 14px;gap:14px}
 .nav a .n{display:none}
-.nav svg{width:20px;height:20px}
+.nav svg{width:20px;height:20px;flex:none}
+.nav a span{line-height:1.25}
 .nav a:hover{background:rgba(255,255,255,.12);color:#fff}
 .nav a.on{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.38);color:#fff;font-weight:600;box-shadow:0 8px 22px rgba(40,0,110,.25),inset 0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .nav .cnt{background:#fff;color:#6A00F4}
@@ -669,7 +672,7 @@ function renderNav(){
  const pend=DB.requests.filter(r=>r.status==='pendiente').length;
  $('#nav').innerHTML=MODS.filter(m=>can(m[0])).map((m,i)=>`<a href="#${m[0]}" data-go="${m[0]}" class="${S.view===m[0]?'on':''}" ${S.view===m[0]?'aria-current="page"':''}><span class="n">${pad(MODS.indexOf(m)+1)}</span>${icon(m[0]==='expediente'?(MODE()==='dental'?'tooth':'steth'):m[0])}<span>${esc(modName(m[0]))}</span>${m[0]==='citas'&&pend?`<span class="cnt">${pend}</span>`:''}${m[0]==='panel'&&alertsCount()?`<span class="cnt">${alertsCount()}</span>`:''}</a>`).join('');
  $('#brand').innerHTML=`${logoHTML(44)}<div><b title="${esc(DB.clinic.name)}">${esc(DB.clinic.name||'CLINIC 360')}</b><span>CLINIC 360 · ${MODE()==='dental'?'Dental':'Médica'}</span></div>`;setFavicon();document.title=(DB.clinic.name?DB.clinic.name+' · ':'')+'CLINIC 360';
- $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 2.0</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
+ $('#sideFoot').innerHTML=window.C360_CLOUD?`${esc(DB.clinic.name)}<br><span id="syncState">Sincronizado en la nube</span><br><span class="mut">Versión 2.1</span>`:`${esc(DB.clinic.name)}<br>${memOnly?'<span style="color:var(--amb)">Sin almacenamiento local: los cambios se pierden al cerrar.</span>':'Datos guardados en este navegador.'}`;
 }
 function renderTop(){
  const u=curUser();
